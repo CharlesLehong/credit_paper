@@ -1,20 +1,17 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, OneToMany } from 'typeorm';
-import { ExampleFile } from './ExampleFile';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, OneToMany } from "typeorm";
+import { ExampleFile } from "./ExampleFile";
 
-@Entity('examples')
+@Entity("examples")
 export class Example {
-  @PrimaryGeneratedColumn('uuid')
-  id!: string;
+    @PrimaryGeneratedColumn("uuid")
+    id!: string;
 
-  @Column('varchar', { length: 50, unique: true })
-  prefix!: string;
+    @Column("varchar", { length: 255 })
+    display_name!: string;
 
-  @Column('varchar', { length: 255 })
-  display_name!: string;
+    @CreateDateColumn()
+    created_at!: Date;
 
-  @CreateDateColumn()
-  created_at!: Date;
-
-  @OneToMany(() => ExampleFile, (file) => file.example_entity)
-  files!: ExampleFile[];
+    @OneToMany(() => ExampleFile, (file) => file.example)
+    files!: ExampleFile[];
 }

@@ -12,19 +12,19 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
 router.get('/', async (_req, res, next) => {
   try {
     const repo = get_connection().getRepository(Example);
-    const examples = await repo.find({ relations: ['files'], order: { prefix: 'ASC' } });
+    const examples = await repo.find({ relations: ['files'], order: { created_at: 'DESC' } });
     res.json(examples);
   } catch (err) {
     next(err);
   }
 });
 
-// GET /api/examples/:prefix/preview — Preview markdown content
-router.get('/:prefix/preview', async (req, res, next) => {
+// GET /api/examples/:id/preview — Preview markdown content
+router.get('/:id/preview', async (req, res, next) => {
   try {
     const file_repo = get_connection().getRepository(ExampleFile);
     const md_file = await file_repo.findOne({
-      where: { prefix: req.params.prefix, file_type: 'md' },
+      where: { example_id: req.params.id, file_type: 'md' },
     });
     if (!md_file) return res.status(404).json({ error: 'Markdown file not found' });
 
@@ -39,11 +39,10 @@ router.get('/:prefix/preview', async (req, res, next) => {
 router.post('/', upload.array('files', 10), async (req, res, next) => {
   try {
     const files = req.files as Express.Multer.File[];
-    const { prefix } = req.body;
     const display_name = req.body.displayName || req.body.display_name;
 
-    if (!prefix || !display_name || !files?.length) {
-      return res.status(400).json({ error: 'prefix, displayName, and files are required' });
+    if (!display_name || !files?.length) {
+      return res.status(400).json({ error: 'displayName and files are required' });
     }
 
     const conn = get_connection();
@@ -51,13 +50,13 @@ router.post('/', upload.array('files', 10), async (req, res, next) => {
     const file_repo = conn.getRepository(ExampleFile);
 
     // Create example record
-    const example = example_repo.create({ prefix, display_name });
+    const example = example_repo.create({ display_name });
     await example_repo.save(example);
 
     // Upload and record each file
     for (const file of files) {
       const ext = file.originalname.split('.').pop()?.toLowerCase() || '';
-      const storage_path = `${prefix}/${file.originalname}`;
+      const storage_path = `${example.id}/${file.originalname}`;
 
       await storage_service.upload_file(
         settings.containers.examples,
@@ -68,7 +67,7 @@ router.post('/', upload.array('files', 10), async (req, res, next) => {
 
       await file_repo.save(
         file_repo.create({
-          prefix,
+          example_id: example.id,
           filename: file.originalname,
           file_type: ext,
           size_bytes: file.size,
@@ -77,25 +76,24 @@ router.post('/', upload.array('files', 10), async (req, res, next) => {
       );
     }
 
-    const saved = await example_repo.findOne({ where: { prefix }, relations: ['files'] });
+    const saved = await example_repo.findOne({ where: { id: example.id }, relations: ['files'] });
     res.status(201).json(saved);
   } catch (err) {
     next(err);
   }
 });
 
-// DELETE /api/examples/:prefix — Delete an example and its files
-router.delete('/:prefix', async (req, res, next) => {
+// DELETE /api/examples/:id — Delete an example and its files
+router.delete('/:id', async (req, res, next) => {
   try {
     const conn = get_connection();
-    const { prefix } = req.params;
+    const { id } = req.params;
 
     // Delete storage files
-    await storage_service.delete_files(settings.containers.examples, `${prefix}/`);
+    await storage_service.delete_files(settings.containers.examples, `${id}/`);
 
-    // Delete DB records
-    await conn.getRepository(ExampleFile).delete({ prefix });
-    await conn.getRepository(Example).delete({ prefix });
+    // Delete DB records (cascade handles files)
+    await conn.getRepository(Example).delete(id);
 
     res.json({ status: 'deleted' });
   } catch (err) {

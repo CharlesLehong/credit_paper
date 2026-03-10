@@ -1,27 +1,27 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
-import { Example } from './Example';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from "typeorm";
+import { Example } from "./Example";
 
-@Entity('example_files')
+@Entity("example_files")
 export class ExampleFile {
-  @PrimaryGeneratedColumn('uuid')
-  id!: string;
+    @PrimaryGeneratedColumn("uuid")
+    id!: string;
 
-  @Column('varchar', { length: 50 })
-  prefix!: string;
+    @Column("uuid")
+    example_id!: string;
 
-  @Column('varchar', { length: 255 })
-  filename!: string;
+    @ManyToOne(() => Example, (example) => example.files, { onDelete: 'CASCADE' })
+    @JoinColumn({ name: "example_id" })
+    example!: Example;
 
-  @Column('varchar', { length: 50 })
-  file_type!: string;
+    @Column("varchar", { length: 255 })
+    filename!: string;
 
-  @Column('int', { default: 0 })
-  size_bytes!: number;
+    @Column("varchar", { length: 50 })
+    file_type!: string;
 
-  @Column('varchar', { length: 500 })
-  storage_path!: string;
+    @Column("int", { default: 0 })
+    size_bytes!: number;
 
-  @ManyToOne(() => Example, (example) => example.files)
-  @JoinColumn({ name: 'prefix', referencedColumnName: 'prefix' })
-  example_entity!: Example;
+    @Column("varchar", { length: 500 })
+    storage_path!: string;
 }

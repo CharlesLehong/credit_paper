@@ -13,10 +13,6 @@
       <div card-body>
         <div class="form-row">
           <mat-form-field appearance="outline" class="turnbuckle-form-field">
-            <mat-label>Prefix (e.g., "34")</mat-label>
-            <input matInput [(ngModel)]="uploadForm.prefix">
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="turnbuckle-form-field">
             <mat-label>Display Name</mat-label>
             <input matInput [(ngModel)]="uploadForm.displayName">
           </mat-form-field>
@@ -38,7 +34,7 @@
   @if (previewContent) {
     <mat-card>
       <div card-header>
-        <h3>Preview: {{ previewingPrefix }}</h3>
+        <h3>Preview: {{ previewingName }}</h3>
         <button class="my-button secondary-color" (click)="previewContent = ''">Close</button>
       </div>
       <div card-body>
@@ -56,7 +52,6 @@
         <table>
           <thead>
             <tr>
-              <th>Prefix</th>
               <th>Name</th>
               <th>Files</th>
               <th>Created</th>
@@ -64,15 +59,14 @@
             </tr>
           </thead>
           <tbody>
-            @for (ex of examples; track ex.prefix) {
+            @for (ex of examples; track ex.id) {
               <tr>
-                <td>{{ ex.prefix }}</td>
                 <td>{{ ex.displayName }}</td>
                 <td>{{ ex.files.length || 0 }} files</td>
                 <td>{{ ex.createdAt | dateFormat }}</td>
                 <td class="actions-cell">
-                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" (click)="preview(ex.prefix)">visibility</mat-icon>
-                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="deleteExample(ex.prefix)">delete</mat-icon>
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" (click)="preview(ex.id, ex.displayName)">visibility</mat-icon>
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="deleteExample(ex.id)">delete</mat-icon>
                 </td>
               </tr>
             }

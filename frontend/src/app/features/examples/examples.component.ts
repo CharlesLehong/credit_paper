@@ -24,10 +24,10 @@ import { FileUploaderComponent } from '../../shared/components/file-uploader/fil
 export class ExamplesComponent implements OnInit {
   examples: Example[] = [];
   previewContent = '';
-  previewingPrefix = '';
+  previewingName = '';
   showUpload = false;
 
-  uploadForm = { prefix: '', displayName: '' };
+  uploadForm = { displayName: '' };
   uploadFiles: File[] = [];
 
   constructor(private api: ApiService) {}
@@ -40,13 +40,13 @@ export class ExamplesComponent implements OnInit {
     this.api.listExamples().subscribe(e => this.examples = e);
   }
 
-  preview(prefix: string): void {
-    this.previewingPrefix = prefix;
-    this.api.previewExample(prefix).subscribe(content => this.previewContent = content);
+  preview(id: string, name: string): void {
+    this.previewingName = name;
+    this.api.previewExample(id).subscribe(content => this.previewContent = content);
   }
 
-  deleteExample(prefix: string): void {
-    this.api.deleteExample(prefix).subscribe(() => this.loadExamples());
+  deleteExample(id: string): void {
+    this.api.deleteExample(id).subscribe(() => this.loadExamples());
   }
 
   onFilesSelected(files: File[]): void {
@@ -54,10 +54,9 @@ export class ExamplesComponent implements OnInit {
   }
 
   upload(): void {
-    if (!this.uploadForm.prefix || !this.uploadForm.displayName || !this.uploadFiles.length) return;
+    if (!this.uploadForm.displayName || !this.uploadFiles.length) return;
 
     const formData = new FormData();
-    formData.append('prefix', this.uploadForm.prefix);
     formData.append('displayName', this.uploadForm.displayName);
     for (const file of this.uploadFiles) {
       formData.append('files', file);
@@ -65,7 +64,7 @@ export class ExamplesComponent implements OnInit {
 
     this.api.uploadExample(formData).subscribe(() => {
       this.showUpload = false;
-      this.uploadForm = { prefix: '', displayName: '' };
+      this.uploadForm = { displayName: '' };
       this.uploadFiles = [];
       this.loadExamples();
     });

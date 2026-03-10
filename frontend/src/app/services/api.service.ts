@@ -146,16 +146,16 @@ export class ApiService {
     return this.http.get<Example[]>('/api/examples');
   }
 
-  previewExample(prefix: string): Observable<string> {
-    return this.http.get(`/api/examples/${prefix}/preview`, { responseType: 'text' });
+  previewExample(id: string): Observable<string> {
+    return this.http.get(`/api/examples/${id}/preview`, { responseType: 'text' });
   }
 
   uploadExample(formData: FormData): Observable<Example> {
     return this.http.post<Example>('/api/examples', formData);
   }
 
-  deleteExample(prefix: string): Observable<{ status: string }> {
-    return this.http.delete<{ status: string }>(`/api/examples/${prefix}`);
+  deleteExample(id: string): Observable<{ status: string }> {
+    return this.http.delete<{ status: string }>(`/api/examples/${id}`);
   }
 
   // ── Reports ──

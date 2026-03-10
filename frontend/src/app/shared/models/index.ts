@@ -87,15 +87,15 @@ export interface PromptVersion {
 
 // ── Examples ──
 export interface Example {
-  prefix: string;
+  id: string;
   displayName: string;
   createdAt: string;
   files: ExampleFile[];
 }
 
 export interface ExampleFile {
-  id: number;
-  prefix: string;
+  id: string;
+  exampleId: string;
   filename: string;
   fileType: string;
   sizeBytes: number;
