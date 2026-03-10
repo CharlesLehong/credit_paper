@@ -1,16 +1,14 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
-import { map, switchMap, catchError, tap } from 'rxjs/operators';
+import { map, switchMap, catchError } from 'rxjs/operators';
 import { ApiService } from '../../services/api.service';
 import * as actions from './assessment.actions';
 
 @Injectable()
 export class AssessmentEffects {
-  constructor(
-    private actions$: Actions,
-    private api: ApiService,
-  ) {}
+  private actions$ = inject(Actions);
+  private api = inject(ApiService);
 
   startAssessment$ = createEffect(() =>
     this.actions$.pipe(

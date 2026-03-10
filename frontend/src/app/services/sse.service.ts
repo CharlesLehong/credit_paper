@@ -22,18 +22,26 @@ export class SseService {
 
       source.addEventListener('complete', (e: MessageEvent) => {
         subscriber.next({ type: 'complete', data: e.data });
-        subscriber.complete();
         source.close();
+        subscriber.complete();
       });
 
-      source.addEventListener('error', () => {
-        subscriber.next({ type: 'error', data: 'SSE connection error' });
+      // Server-sent error event (from backend pushLog('error', ...))
+      source.addEventListener('error', (e: MessageEvent) => {
+        subscriber.next({ type: 'error', data: e.data });
+        source.close();
+        subscriber.complete();
       });
 
+      // Connection-level error (network, 404, etc.)
       source.onerror = () => {
-        // EventSource auto-reconnects on error, only close on final
         if (source.readyState === EventSource.CLOSED) {
           subscriber.complete();
+        }
+        // EventSource.CONNECTING = auto-reconnecting, don't spam errors
+        // Only close if the connection fully failed
+        if (source.readyState === EventSource.CLOSED) {
+          source.close();
         }
       };
 

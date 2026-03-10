@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
 import { map, switchMap, catchError } from 'rxjs/operators';
@@ -7,10 +7,8 @@ import * as actions from './prompt.actions';
 
 @Injectable()
 export class PromptEffects {
-  constructor(
-    private actions$: Actions,
-    private api: ApiService,
-  ) {}
+  private actions$ = inject(Actions);
+  private api = inject(ApiService);
 
   loadPromptSets$ = createEffect(() =>
     this.actions$.pipe(
