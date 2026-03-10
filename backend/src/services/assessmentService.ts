@@ -173,9 +173,9 @@ export class AssessmentService {
       // Get prompt data
       let instructions;
       try {
-        const prompt_set_slug = config.prompt_set || (await prompt_service.get_default_prompt_set())?.slug;
-        if (prompt_set_slug) {
-          instructions = await prompt_service.get_prompt_data(prompt_set_slug, 'report_instructions');
+        const prompt_set_id = config.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
+        if (prompt_set_id) {
+          instructions = await prompt_service.get_prompt_data(prompt_set_id, 'report_instructions');
         }
       } catch {
         logger.warn('Could not load prompt data, using empty instructions');

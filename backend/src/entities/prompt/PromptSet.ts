@@ -6,11 +6,8 @@ export class PromptSet {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column('varchar', { length: 100, unique: true })
-  slug!: string;
-
   @Column('varchar', { length: 255 })
-  display_name!: string;
+  name!: string;
 
   @Column('nvarchar', { length: 'MAX', nullable: true })
   description!: string | null;
@@ -18,8 +15,11 @@ export class PromptSet {
   @Column('bit', { default: false })
   is_default!: boolean;
 
-  @Column('varchar', { length: 100, nullable: true })
+  @Column('uuid', { nullable: true })
   cloned_from!: string | null;
+
+  @Column('varchar', { length: 255, default: 'lehongcharles@gmail.com' })
+  created_by!: string;
 
   @CreateDateColumn()
   created_at!: Date;

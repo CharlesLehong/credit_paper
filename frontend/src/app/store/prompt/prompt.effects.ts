@@ -25,8 +25,8 @@ export class PromptEffects {
   loadPrompts$ = createEffect(() =>
     this.actions$.pipe(
       ofType(actions.loadPrompts),
-      switchMap(({ promptSet }) =>
-        this.api.listPrompts(promptSet).pipe(
+      switchMap(({ promptSetId }) =>
+        this.api.listPrompts(promptSetId).pipe(
           map(prompts => actions.loadPromptsSuccess({ prompts })),
           catchError(err => of(actions.setError({ error: err.message })))
         )
@@ -37,8 +37,8 @@ export class PromptEffects {
   loadPromptData$ = createEffect(() =>
     this.actions$.pipe(
       ofType(actions.loadPromptData),
-      switchMap(({ promptSet, promptName }) =>
-        this.api.getPrompt(promptSet, promptName).pipe(
+      switchMap(({ promptSetId, promptName }) =>
+        this.api.getPrompt(promptSetId, promptName).pipe(
           map(prompt => actions.loadPromptDataSuccess({ prompt })),
           catchError(err => of(actions.setError({ error: err.message })))
         )
@@ -49,8 +49,8 @@ export class PromptEffects {
   savePrompt$ = createEffect(() =>
     this.actions$.pipe(
       ofType(actions.savePrompt),
-      switchMap(({ promptSet, promptName, metadata, sections }) =>
-        this.api.savePrompt(promptSet, promptName, metadata, sections).pipe(
+      switchMap(({ promptSetId, promptName, metadata, sections }) =>
+        this.api.savePrompt(promptSetId, promptName, metadata, sections).pipe(
           map(prompt => actions.savePromptSuccess({ prompt })),
           catchError(err => of(actions.setError({ error: err.message })))
         )

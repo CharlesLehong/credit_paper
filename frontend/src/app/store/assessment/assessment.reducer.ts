@@ -48,7 +48,7 @@ export const assessmentReducer = createReducer(
 
   on(actions.setModelChoice, (state, { model }) => ({ ...state, modelChoice: model })),
   on(actions.setReportName, (state, { name }) => ({ ...state, reportName: name })),
-  on(actions.setPromptSet, (state, { slug }) => ({ ...state, promptSet: slug })),
+  on(actions.setPromptSet, (state, { id }) => ({ ...state, promptSet: id })),
 
   on(actions.setLoading, (state, { loading }) => ({ ...state, loading })),
   on(actions.setError, (state, { error }) => ({ ...state, error })),

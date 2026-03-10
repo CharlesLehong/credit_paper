@@ -6,8 +6,12 @@ export class Prompt {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column('varchar', { length: 100 })
-  prompt_set!: string;
+  @Column('uuid')
+  prompt_set_id!: string;
+
+  @ManyToOne(() => PromptSet, (set) => set.prompts, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'prompt_set_id' })
+  prompt_set_entity!: PromptSet;
 
   @Column('varchar', { length: 255 })
   prompt_name!: string;
@@ -20,8 +24,4 @@ export class Prompt {
 
   @Column('datetime', { nullable: true })
   updated_at!: Date | null;
-
-  @ManyToOne(() => PromptSet, (set) => set.prompts)
-  @JoinColumn({ name: 'prompt_set', referencedColumnName: 'slug' })
-  prompt_set_entity!: PromptSet;
 }

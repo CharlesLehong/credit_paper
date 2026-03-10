@@ -58,17 +58,18 @@ export interface StartAssessmentConfig {
 
 // ── Prompts ──
 export interface PromptSet {
-  slug: string;
-  displayName: string;
+  id: string;
+  name: string;
   description: string | null;
   isDefault: boolean;
   clonedFrom: string | null;
+  createdBy: string;
   createdAt: string;
 }
 
 export interface Prompt {
-  id: number;
-  promptSet: string;
+  id: string;
+  promptSetId: string;
   promptName: string;
   metadata: Record<string, unknown> | null;
   sections: Record<string, string> | null;
@@ -76,8 +77,8 @@ export interface Prompt {
 }
 
 export interface PromptVersion {
-  id: number;
-  promptSet: string;
+  id: string;
+  promptSetId: string;
   promptName: string;
   timestamp: string;
   metadata: Record<string, unknown> | null;

@@ -4,22 +4,22 @@ import { assemble_prompt } from '../core/promptBuilder';
 
 const router = Router();
 
-// GET /api/prompts?set=slug — List prompts in a set
+// GET /api/prompts?set=<prompt_set_id> — List prompts in a set
 router.get('/', async (req, res, next) => {
   try {
-    const prompt_set = req.query.set as string;
-    if (!prompt_set) return res.status(400).json({ error: 'set query parameter is required' });
-    const prompts = await prompt_service.list_prompts(prompt_set);
+    const prompt_set_id = req.query.set as string;
+    if (!prompt_set_id) return res.status(400).json({ error: 'set query parameter is required' });
+    const prompts = await prompt_service.list_prompts(prompt_set_id);
     res.json(prompts);
   } catch (err) {
     next(err);
   }
 });
 
-// GET /api/prompts/:set/:name — Get a specific prompt
-router.get('/:set/:name', async (req, res, next) => {
+// GET /api/prompts/:setId/:name — Get a specific prompt
+router.get('/:setId/:name', async (req, res, next) => {
   try {
-    const prompt = await prompt_service.get_prompt(req.params.set, req.params.name);
+    const prompt = await prompt_service.get_prompt(req.params.setId, req.params.name);
     if (!prompt) return res.status(404).json({ error: 'Prompt not found' });
     res.json(prompt);
   } catch (err) {
@@ -27,13 +27,13 @@ router.get('/:set/:name', async (req, res, next) => {
   }
 });
 
-// PUT /api/prompts/:set/:name — Save/update a prompt
-router.put('/:set/:name', async (req, res, next) => {
+// PUT /api/prompts/:setId/:name — Save/update a prompt
+router.put('/:setId/:name', async (req, res, next) => {
   try {
     const { metadata, sections } = req.body;
     if (!sections) return res.status(400).json({ error: 'sections are required' });
     const prompt = await prompt_service.save_prompt(
-      req.params.set,
+      req.params.setId,
       req.params.name,
       metadata || {},
       sections
@@ -44,20 +44,20 @@ router.put('/:set/:name', async (req, res, next) => {
   }
 });
 
-// DELETE /api/prompts/:set/:name — Delete a prompt
-router.delete('/:set/:name', async (req, res, next) => {
+// DELETE /api/prompts/:setId/:name — Delete a prompt
+router.delete('/:setId/:name', async (req, res, next) => {
   try {
-    await prompt_service.delete_prompt(req.params.set, req.params.name);
+    await prompt_service.delete_prompt(req.params.setId, req.params.name);
     res.json({ status: 'deleted' });
   } catch (err) {
     next(err);
   }
 });
 
-// GET /api/prompts/:set/:name/preview — Assembled prompt preview
-router.get('/:set/:name/preview', async (req, res, next) => {
+// GET /api/prompts/:setId/:name/preview — Assembled prompt preview
+router.get('/:setId/:name/preview', async (req, res, next) => {
   try {
-    const data = await prompt_service.get_prompt_data(req.params.set, req.params.name);
+    const data = await prompt_service.get_prompt_data(req.params.setId, req.params.name);
     const text = assemble_prompt(data);
     res.json({ text, characterCount: text.length });
   } catch (err) {
@@ -65,10 +65,10 @@ router.get('/:set/:name/preview', async (req, res, next) => {
   }
 });
 
-// GET /api/prompts/:set/:name/versions — List versions
-router.get('/:set/:name/versions', async (req, res, next) => {
+// GET /api/prompts/:setId/:name/versions — List versions
+router.get('/:setId/:name/versions', async (req, res, next) => {
   try {
-    const versions = await prompt_service.list_versions(req.params.set, req.params.name);
+    const versions = await prompt_service.list_versions(req.params.setId, req.params.name);
     res.json(versions);
   } catch (err) {
     next(err);

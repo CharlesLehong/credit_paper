@@ -29,7 +29,7 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
   prompts$: Observable<Prompt[]>;
   editedSections$: Observable<Record<string, string>>;
 
-  activeSet = '';
+  activeSetId = '';
   selectedPromptName = '';
   selectedKey = '';
   private subs: Subscription[] = [];
@@ -43,7 +43,7 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.store.dispatch(promptActions.loadPromptSets());
     this.subs.push(
-      this.store.select(promptSelectors.selectActiveSet).subscribe(v => this.activeSet = v || ''),
+      this.store.select(promptSelectors.selectActiveSet).subscribe(v => this.activeSetId = v || ''),
       this.store.select(promptSelectors.selectSelectedPromptName).subscribe(v => this.selectedPromptName = v || ''),
       this.store.select(promptSelectors.selectSelectedKey).subscribe(v => this.selectedKey = v || ''),
     );
@@ -53,14 +53,14 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
     this.subs.forEach(s => s.unsubscribe());
   }
 
-  selectSet(slug: string): void {
-    this.store.dispatch(promptActions.selectSet({ slug }));
-    this.store.dispatch(promptActions.loadPrompts({ promptSet: slug }));
+  selectSet(id: string): void {
+    this.store.dispatch(promptActions.selectSet({ id }));
+    this.store.dispatch(promptActions.loadPrompts({ promptSetId: id }));
   }
 
-  selectPrompt(promptSet: string, promptName: string): void {
+  selectPrompt(promptSetId: string, promptName: string): void {
     this.store.dispatch(promptActions.selectPrompt({ promptName }));
-    this.store.dispatch(promptActions.loadPromptData({ promptSet, promptName }));
+    this.store.dispatch(promptActions.loadPromptData({ promptSetId, promptName }));
   }
 
   selectKey(key: string): void {
@@ -71,9 +71,9 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
     this.store.dispatch(promptActions.updateSection({ key, value }));
   }
 
-  save(promptSet: string, promptName: string, sections: Record<string, string>): void {
+  save(promptSetId: string, promptName: string, sections: Record<string, string>): void {
     this.store.dispatch(promptActions.savePrompt({
-      promptSet, promptName, metadata: {}, sections,
+      promptSetId, promptName, metadata: {}, sections,
     }));
   }
 

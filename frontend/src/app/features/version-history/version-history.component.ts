@@ -53,7 +53,7 @@ export class VersionHistoryComponent implements OnInit {
     this.selectedVersion = version;
   }
 
-  revertVersion(id: number): void {
+  revertVersion(id: string): void {
     this.api.revertPromptVersion(id).subscribe(() => {
       this.onPromptChange();
       this.selectedVersion = null;

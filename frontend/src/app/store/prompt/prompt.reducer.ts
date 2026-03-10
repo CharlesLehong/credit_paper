@@ -9,8 +9,8 @@ export const promptReducer = createReducer(
     ...state, promptSets: sets, loading: false,
   })),
 
-  on(actions.selectSet, (state, { slug }) => ({
-    ...state, activeSet: slug, prompts: [], selectedPrompt: null, promptData: null, editedSections: {},
+  on(actions.selectSet, (state, { id }) => ({
+    ...state, activeSet: id, prompts: [], selectedPrompt: null, promptData: null, editedSections: {},
   })),
 
   on(actions.loadPromptsSuccess, (state, { prompts }) => ({

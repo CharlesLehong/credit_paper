@@ -84,60 +84,60 @@ export class ApiService {
     return this.http.get<PromptSet[]>('/api/prompt-sets');
   }
 
-  getPromptSet(slug: string): Observable<PromptSet> {
-    return this.http.get<PromptSet>(`/api/prompt-sets/${slug}`);
+  getPromptSet(id: string): Observable<PromptSet> {
+    return this.http.get<PromptSet>(`/api/prompt-sets/${id}`);
   }
 
   createPromptSet(data: Partial<PromptSet>): Observable<PromptSet> {
     return this.http.post<PromptSet>('/api/prompt-sets', data);
   }
 
-  updatePromptSet(slug: string, data: Partial<PromptSet>): Observable<PromptSet> {
-    return this.http.put<PromptSet>(`/api/prompt-sets/${slug}`, data);
+  updatePromptSet(id: string, data: Partial<PromptSet>): Observable<PromptSet> {
+    return this.http.put<PromptSet>(`/api/prompt-sets/${id}`, data);
   }
 
-  clonePromptSet(slug: string, newSlug: string, displayName: string): Observable<PromptSet> {
-    return this.http.post<PromptSet>(`/api/prompt-sets/${slug}/clone`, { newSlug, displayName });
+  clonePromptSet(id: string, name: string): Observable<PromptSet> {
+    return this.http.post<PromptSet>(`/api/prompt-sets/${id}/clone`, { name });
   }
 
-  setDefaultPromptSet(slug: string): Observable<{ status: string }> {
-    return this.http.put<{ status: string }>(`/api/prompt-sets/${slug}/default`, {});
+  setDefaultPromptSet(id: string): Observable<{ status: string }> {
+    return this.http.put<{ status: string }>(`/api/prompt-sets/${id}/default`, {});
   }
 
-  deletePromptSet(slug: string): Observable<{ status: string }> {
-    return this.http.delete<{ status: string }>(`/api/prompt-sets/${slug}`);
+  deletePromptSet(id: string): Observable<{ status: string }> {
+    return this.http.delete<{ status: string }>(`/api/prompt-sets/${id}`);
   }
 
   // ── Prompts ──
-  listPrompts(promptSet: string): Observable<Prompt[]> {
-    return this.http.get<Prompt[]>(`/api/prompts?set=${promptSet}`);
+  listPrompts(promptSetId: string): Observable<Prompt[]> {
+    return this.http.get<Prompt[]>(`/api/prompts?set=${promptSetId}`);
   }
 
-  getPrompt(promptSet: string, promptName: string): Observable<Prompt> {
-    return this.http.get<Prompt>(`/api/prompts/${promptSet}/${promptName}`);
+  getPrompt(promptSetId: string, promptName: string): Observable<Prompt> {
+    return this.http.get<Prompt>(`/api/prompts/${promptSetId}/${promptName}`);
   }
 
-  savePrompt(promptSet: string, promptName: string, metadata: Record<string, unknown>, sections: Record<string, string>): Observable<Prompt> {
-    return this.http.put<Prompt>(`/api/prompts/${promptSet}/${promptName}`, { metadata, sections });
+  savePrompt(promptSetId: string, promptName: string, metadata: Record<string, unknown>, sections: Record<string, string>): Observable<Prompt> {
+    return this.http.put<Prompt>(`/api/prompts/${promptSetId}/${promptName}`, { metadata, sections });
   }
 
-  deletePrompt(promptSet: string, promptName: string): Observable<{ status: string }> {
-    return this.http.delete<{ status: string }>(`/api/prompts/${promptSet}/${promptName}`);
+  deletePrompt(promptSetId: string, promptName: string): Observable<{ status: string }> {
+    return this.http.delete<{ status: string }>(`/api/prompts/${promptSetId}/${promptName}`);
   }
 
-  previewPrompt(promptSet: string, promptName: string): Observable<{ text: string; characterCount: number }> {
-    return this.http.get<{ text: string; characterCount: number }>(`/api/prompts/${promptSet}/${promptName}/preview`);
+  previewPrompt(promptSetId: string, promptName: string): Observable<{ text: string; characterCount: number }> {
+    return this.http.get<{ text: string; characterCount: number }>(`/api/prompts/${promptSetId}/${promptName}/preview`);
   }
 
-  listPromptVersions(promptSet: string, promptName: string): Observable<PromptVersion[]> {
-    return this.http.get<PromptVersion[]>(`/api/prompts/${promptSet}/${promptName}/versions`);
+  listPromptVersions(promptSetId: string, promptName: string): Observable<PromptVersion[]> {
+    return this.http.get<PromptVersion[]>(`/api/prompts/${promptSetId}/${promptName}/versions`);
   }
 
-  getPromptVersion(id: number): Observable<PromptVersion> {
+  getPromptVersion(id: string): Observable<PromptVersion> {
     return this.http.get<PromptVersion>(`/api/prompts/versions/${id}`);
   }
 
-  revertPromptVersion(id: number): Observable<Prompt> {
+  revertPromptVersion(id: string): Observable<Prompt> {
     return this.http.post<Prompt>(`/api/prompts/versions/${id}/revert`, {});
   }
 

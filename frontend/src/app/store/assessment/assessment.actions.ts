@@ -19,7 +19,7 @@ export const clearAiProposal = createAction('[Assessment] Clear AI Proposal', pr
 // Config
 export const setModelChoice = createAction('[Assessment] Set Model', props<{ model: string }>());
 export const setReportName = createAction('[Assessment] Set Report Name', props<{ name: string }>());
-export const setPromptSet = createAction('[Assessment] Set Prompt Set', props<{ slug: string }>());
+export const setPromptSet = createAction('[Assessment] Set Prompt Set', props<{ id: string }>());
 
 // Lifecycle
 export const reset = createAction('[Assessment] Reset');

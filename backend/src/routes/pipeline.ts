@@ -75,7 +75,7 @@ router.post(
 
           // Stage 3: Generate Report
           if (stages.includes('generate')) {
-            const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.slug;
+            const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
             let instructions;
             try {
               if (prompt_set) {
@@ -101,7 +101,7 @@ router.post(
           if (stages.includes('audit') && report_html) {
             let audit_criteria;
             try {
-              const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.slug;
+              const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
               if (prompt_set) {
                 audit_criteria = await prompt_service.get_prompt_data(prompt_set, 'audit_criteria');
               }

@@ -38,8 +38,8 @@
           <mat-form-field appearance="outline" class="turnbuckle-form-field">
             <mat-label>Prompt Set</mat-label>
             <mat-select [(value)]="selectedPromptSet">
-              @for (set of promptSets; track set.slug) {
-                <mat-option [value]="set.slug">{{ set.displayName }}</mat-option>
+              @for (set of promptSets; track set.id) {
+                <mat-option [value]="set.id">{{ set.name }}</mat-option>
               }
             </mat-select>
           </mat-form-field>

@@ -24,10 +24,10 @@ router.get('/default', async (_req, res, next) => {
   }
 });
 
-// GET /api/prompt-sets/:slug — Get a specific set
-router.get('/:slug', async (req, res, next) => {
+// GET /api/prompt-sets/:id — Get a specific set
+router.get('/:id', async (req, res, next) => {
   try {
-    const set = await prompt_service.get_prompt_set(req.params.slug);
+    const set = await prompt_service.get_prompt_set(req.params.id);
     if (!set) return res.status(404).json({ error: 'Prompt set not found' });
     res.json(set);
   } catch (err) {
@@ -38,58 +38,56 @@ router.get('/:slug', async (req, res, next) => {
 // POST /api/prompt-sets — Create a new set
 router.post('/', async (req, res, next) => {
   try {
-    const slug = req.body.slug;
-    const display_name = req.body.displayName || req.body.display_name;
+    const name = req.body.name || req.body.displayName || req.body.display_name;
     const description = req.body.description;
-    if (!slug || !display_name) {
-      return res.status(400).json({ error: 'slug and displayName are required' });
+    if (!name) {
+      return res.status(400).json({ error: 'name is required' });
     }
-    const set = await prompt_service.create_prompt_set({ slug, display_name, description });
+    const set = await prompt_service.create_prompt_set({ name, description });
     res.status(201).json(set);
   } catch (err) {
     next(err);
   }
 });
 
-// PUT /api/prompt-sets/:slug — Update a set
-router.put('/:slug', async (req, res, next) => {
+// PUT /api/prompt-sets/:id — Update a set
+router.put('/:id', async (req, res, next) => {
   try {
-    const set = await prompt_service.update_prompt_set(req.params.slug, req.body);
+    const set = await prompt_service.update_prompt_set(req.params.id, req.body);
     res.json(set);
   } catch (err) {
     next(err);
   }
 });
 
-// POST /api/prompt-sets/:slug/clone — Clone a set
-router.post('/:slug/clone', async (req, res, next) => {
+// POST /api/prompt-sets/:id/clone — Clone a set
+router.post('/:id/clone', async (req, res, next) => {
   try {
-    const new_slug = req.body.newSlug || req.body.new_slug;
-    const display_name = req.body.displayName || req.body.display_name;
-    if (!new_slug || !display_name) {
-      return res.status(400).json({ error: 'newSlug and displayName are required' });
+    const name = req.body.name || req.body.displayName || req.body.display_name;
+    if (!name) {
+      return res.status(400).json({ error: 'name is required' });
     }
-    const set = await prompt_service.clone_prompt_set(req.params.slug, new_slug, display_name);
+    const set = await prompt_service.clone_prompt_set(req.params.id, name);
     res.status(201).json(set);
   } catch (err) {
     next(err);
   }
 });
 
-// PUT /api/prompt-sets/:slug/default — Set as default
-router.put('/:slug/default', async (req, res, next) => {
+// PUT /api/prompt-sets/:id/default — Set as default
+router.put('/:id/default', async (req, res, next) => {
   try {
-    await prompt_service.set_default_prompt_set(req.params.slug);
+    await prompt_service.set_default_prompt_set(req.params.id);
     res.json({ status: 'ok' });
   } catch (err) {
     next(err);
   }
 });
 
-// DELETE /api/prompt-sets/:slug — Delete a set
-router.delete('/:slug', async (req, res, next) => {
+// DELETE /api/prompt-sets/:id — Delete a set
+router.delete('/:id', async (req, res, next) => {
   try {
-    await prompt_service.delete_prompt_set(req.params.slug);
+    await prompt_service.delete_prompt_set(req.params.id);
     res.json({ status: 'deleted' });
   } catch (err) {
     next(err);
