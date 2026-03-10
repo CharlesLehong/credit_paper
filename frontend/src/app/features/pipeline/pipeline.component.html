@@ -1,0 +1,97 @@
+<div class="page-container">
+  <h1>Development Pipeline</h1>
+
+  <div class="pipeline-layout">
+    <!-- Config panel -->
+    <mat-card>
+      <div card-header><h3>Configuration</h3></div>
+      <div card-body>
+        <h3>Stages</h3>
+        <div class="stages-grid">
+          @for (stage of stages; track stage.id) {
+            <mat-checkbox [(ngModel)]="stage.checked" color="primary">
+              {{ stage.label }}
+            </mat-checkbox>
+          }
+        </div>
+
+        <mat-form-field appearance="outline" class="turnbuckle-form-field">
+          <mat-label>Company Name</mat-label>
+          <input matInput [(ngModel)]="companyName">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="turnbuckle-form-field">
+          <mat-label>Website URL</mat-label>
+          <input matInput [(ngModel)]="websiteUrl">
+        </mat-form-field>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="turnbuckle-form-field">
+            <mat-label>Model</mat-label>
+            <mat-select [(value)]="selectedModel">
+              <mat-option value="gemini-2.5-flash">Gemini 2.5 Flash</mat-option>
+              <mat-option value="gemini-2.5-pro">Gemini 2.5 Pro</mat-option>
+              <mat-option value="gemini-2.0-flash">Gemini 2.0 Flash</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="turnbuckle-form-field">
+            <mat-label>Prompt Set</mat-label>
+            <mat-select [(value)]="selectedPromptSet">
+              @for (set of promptSets; track set.slug) {
+                <mat-option [value]="set.slug">{{ set.displayName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <h3>Input Files</h3>
+        <app-file-uploader
+          label="Drop Excel/PDF files here"
+          accept=".xlsx,.xls,.xlsm,.pdf,.csv"
+          [multiple]="true"
+          (filesSelected)="onInputFiles($event)">
+        </app-file-uploader>
+
+        @if (inputFiles.length > 0) {
+          <div class="file-list">
+            @for (file of inputFiles; track $index) {
+              <div class="file-item">
+                <span>{{ file.name }}</span>
+                <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="removeInputFile($index)">close</mat-icon>
+              </div>
+            }
+          </div>
+        }
+
+        <h3>Human Report (for comparison)</h3>
+        <app-file-uploader
+          label="Drop human report HTML file"
+          accept=".html,.htm"
+          (filesSelected)="onHumanReport($event)">
+        </app-file-uploader>
+        @if (humanReportFile) {
+          <p>{{ humanReportFile.name }}</p>
+        }
+
+        <button class="my-button action-color" [disabled]="running" (click)="run()">
+          {{ running ? 'Running...' : 'Run Pipeline' }}
+        </button>
+      </div>
+    </mat-card>
+
+    <!-- Log output -->
+    <mat-card>
+      <div card-header><h3>Output</h3></div>
+      <div card-body class="no-pad">
+        @if (taskId) {
+          <app-log-stream [taskId]="taskId" type="pipeline"></app-log-stream>
+        } @else {
+          <div class="empty-log">
+            <p class="grey-text">Configure and run the pipeline to see output</p>
+          </div>
+        }
+      </div>
+    </mat-card>
+  </div>
+</div>

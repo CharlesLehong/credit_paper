@@ -1,0 +1,77 @@
+<div class="page-container">
+  <h1>Version History</h1>
+
+  <div class="filters">
+    <mat-form-field appearance="outline" class="turnbuckle-form-field">
+      <mat-label>Prompt Set</mat-label>
+      <mat-select [(value)]="selectedSet" (selectionChange)="onSetChange()">
+        @for (set of promptSets; track set.slug) {
+          <mat-option [value]="set.slug">{{ set.displayName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="turnbuckle-form-field">
+      <mat-label>Prompt</mat-label>
+      <mat-select [(value)]="selectedPrompt" (selectionChange)="onPromptChange()">
+        @for (p of prompts; track p.id) {
+          <mat-option [value]="p.promptName">{{ p.promptName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (selectedVersion) {
+    <mat-card>
+      <div card-header>
+        <h3>Version: {{ selectedVersion.timestamp }}</h3>
+        <div>
+          <button class="my-button action-color" (click)="revertVersion(selectedVersion.id)">Revert to This</button>
+          <button class="my-button secondary-color" (click)="selectedVersion = null">Close</button>
+        </div>
+      </div>
+      <div card-body>
+        @for (key of getSectionKeys(selectedVersion.sections); track key) {
+          <div class="version-section">
+            <h4>{{ key }}</h4>
+            <pre>{{ selectedVersion.sections?.[key] }}</pre>
+          </div>
+        }
+      </div>
+    </mat-card>
+  }
+
+  @if (versions.length > 0) {
+    <mat-card>
+      <div card-header><h3>Versions</h3></div>
+      <div card-body class="no-pad">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Sections</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of versions; track v.id) {
+              <tr>
+                <td>{{ v.timestamp }}</td>
+                <td>{{ getSectionKeys(v.sections).length }}</td>
+                <td>{{ v.createdAt | dateFormat:'long' }}</td>
+                <td class="actions-cell">
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" (click)="viewVersion(v)">visibility</mat-icon>
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-green" (click)="revertVersion(v.id)">restore</mat-icon>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </mat-card>
+  }
+
+  @if (versions.length === 0 && selectedPrompt) {
+    <div class="empty-state"><p class="grey-text">No versions found for this prompt</p></div>
+  }
+</div>

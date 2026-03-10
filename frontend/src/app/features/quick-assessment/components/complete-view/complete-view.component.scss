@@ -1,0 +1,31 @@
+.complete-card {
+  max-width: 600px;
+  margin: var(--component-gap-lg) auto;
+
+  div[card-body] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--component-gap-sm);
+    text-align: center;
+    padding: var(--component-gap-xlg);
+  }
+}
+
+.success-icon {
+  font-size: 80px;
+  width: 80px;
+  height: 80px;
+  color: var(--cl-action-color);
+}
+
+.actions {
+  display: flex;
+  gap: var(--component-gap-ssm);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: var(--component-gap-xsm);
+  }
+}

@@ -1,0 +1,38 @@
+.pipeline-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--component-gap-sm);
+}
+
+.stages-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--component-gap-xsm);
+  margin-bottom: var(--component-gap-sm);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--component-gap-sm);
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--component-gap-xsm);
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--component-gap-xsm) var(--component-gap-ssm);
+  background: var(--cl-block-accent-color);
+  font-size: var(--smaller-font-size);
+}
+
+.empty-log {
+  padding: var(--component-gap-lg);
+  text-align: center;
+}

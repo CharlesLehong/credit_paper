@@ -1,0 +1,21 @@
+.key-status {
+  display: grid;
+  gap: var(--component-gap-xsm);
+}
+
+.key-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: var(--component-gap-xsm) 0;
+  border-bottom: 1px solid var(--cl-primary-border-color);
+}
+
+.form-container {
+  padding: 0;
+}
+
+.save-msg {
+  color: var(--cl-action-color);
+  font-size: var(--smaller-font-size);
+}

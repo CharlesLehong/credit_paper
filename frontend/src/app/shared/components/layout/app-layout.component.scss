@@ -1,0 +1,15 @@
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  height: 100vh;
+  transition: grid-template-columns 0.3s ease;
+
+  &.sidebar-collapsed {
+    grid-template-columns: 65px 1fr;
+  }
+}
+
+.main-content {
+  overflow-y: auto;
+  background-color: var(--cl-background-color);
+}

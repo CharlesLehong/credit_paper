@@ -1,0 +1,256 @@
+// Button System
+.my-button {
+  text-transform: uppercase;
+  height: 3rem;
+  border-radius: var(--border-radius);
+  border: none;
+  cursor: pointer;
+  padding: 0 24px;
+  font-family: 'Source Sans Pro', sans-serif;
+  font-weight: 600;
+  font-size: var(--smaller-font-size);
+  transition: box-shadow 0.25s ease, filter 0.25s ease;
+
+  &:hover { box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.4); }
+  &:active { filter: brightness(0.7); }
+  &:disabled {
+    background-color: var(--cl-inactive-color);
+    cursor: not-allowed;
+    &:hover { box-shadow: none; }
+  }
+}
+
+.my-button.primary-color {
+  background-color: var(--cl-primary-color);
+  color: #f2f2f2;
+}
+
+.my-button.secondary-color {
+  background-color: var(--cl-background-color);
+  color: #000;
+}
+
+.my-button.tertiary-color {
+  background-color: transparent;
+  color: var(--cl-primary-color);
+  border: 1px solid var(--cl-primary-color);
+}
+
+.my-button.quartenary-color {
+  background-color: transparent;
+  color: var(--cl-primary-color);
+  border: 1px dashed var(--cl-primary-color);
+}
+
+.my-button.action-color {
+  background-color: var(--cl-action-color);
+  color: var(--cl-button-text-color);
+}
+
+.button-large {
+  padding: 25px 30px;
+  border-radius: 10px;
+  min-width: 300px;
+  border: 1px solid;
+  background: white;
+  cursor: pointer;
+}
+
+// Badges
+.badge {
+  display: inline-block;
+  min-width: 40px;
+  height: 40px;
+  line-height: 40px;
+  border-radius: 20px;
+  text-align: center;
+  background: var(--cl-badge-color);
+  color: var(--cl-action-color);
+
+  &.complete {
+    background: var(--cl-action-color);
+    color: white;
+  }
+}
+
+// Status blocks
+.status-red   { background: var(--block-red);   color: var(--block-text-red); }
+.status-green { background: var(--block-green);  color: var(--block-text-green); }
+.status-grey  { background: var(--block-grey);   color: var(--block-text-grey); }
+
+// Warning/Error boxes
+.warning-box {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: var(--component-gap-sm);
+  padding: 10px 30px;
+  border: 1px solid var(--cl-error-color);
+  background: var(--cl-error-background-color);
+  align-items: center;
+}
+
+.error-msg {
+  color: var(--cl-error-color);
+  &.strip {
+    width: 100%;
+    background: peachpuff;
+    padding: 10px 30px;
+    cursor: pointer;
+  }
+}
+
+// Shadows
+.shadow { box-shadow: 0px 2px 5px #0000004d; }
+.outlined { box-shadow: 0px 1px 3px 1px var(--cl-box-shadow-color); }
+
+// Utilities
+.no-pad { padding: 0 !important; }
+.no-scroll { overflow-y: hidden; }
+.clickable { cursor: pointer; }
+.float-right { float: right; }
+.center-text { text-align: center; }
+.grey-text { color: #a3a3a3; }
+.text-white { color: #ffffff !important; }
+.bordered { border: 1px solid var(--cl-primary-border-color); }
+.white-background { background: white; }
+.iconify { cursor: pointer; opacity: 0.7; &:hover { opacity: 1; } }
+
+// Icon classes
+.icon         { width: 25px; height: 25px; }
+.icon.small   { width: 20px; height: 20px; }
+.icon.smaller { width: 16px; height: 16px; }
+
+.icon-themed   { color: var(--cl-action-color); }
+.icon-blue     { color: var(--cl-primary-color); }
+.icon-green    { color: var(--green-color); }
+.icon-red      { color: var(--red-color); }
+.icon-grey     { color: var(--cl-inactive-color); }
+.icon-progress { color: var(--cl-progress-state-color); }
+
+// Skeleton loading
+.content-loading {
+  background: linear-gradient(-45deg, var(--cl-loading-content-color), var(--cl-grey-color), var(--cl-loading-content-color));
+  background-size: 400% 400%;
+  animation: gradient 15s ease infinite;
+  border-radius: var(--border-radius);
+}
+
+@keyframes gradient {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.content-loading.headertext  { height: 45px; }
+.content-loading.contenttext { height: 45px; }
+.content-loading.contents    { height: 120px; }
+.content-loading.footertext  { height: 25px; }
+.content-loading.p95 { width: 95%; }
+.content-loading.p75 { width: 75%; }
+.content-loading.p50 { width: 50%; }
+.content-loading.p33 { width: 33%; }
+.content-loading.p25 { width: 25%; }
+
+// Bar loader
+.loading {
+  background: var(--cl-primary-fade-color);
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.object {
+  width: 8px;
+  height: 50px;
+  background-color: #FFF;
+  float: left;
+  margin: 0 3px;
+  animation: animate 1s infinite;
+}
+
+@keyframes animate {
+  50% { transform: scaleY(0); }
+}
+
+// Card anatomy
+div[card-header] {
+  display: grid;
+  grid-template-columns: auto max-content;
+  padding: 10px 30px;
+  min-height: 50px;
+  background-color: #cfcfcf;
+  align-items: center;
+
+  h1 { color: var(--cl-primary-color); }
+}
+
+div[card-body] {
+  padding: 30px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--component-gap-md);
+}
+
+div[card-footer] {
+  padding: 10px 30px;
+  min-height: 50px;
+}
+
+.hover-card {
+  cursor: pointer;
+  transition: border-color 0.2s ease-in-out;
+  &:hover {
+    background-color: #f4f4f4;
+    box-shadow: 0px 2px 5px 0px rgba(0, 0, 0, 0.15);
+  }
+}
+
+// Form layout
+.form-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--component-gap-ssm);
+  padding: var(--component-gap-sm);
+
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--component-gap-sm);
+  }
+}
+
+.field-error {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cl-error-color);
+  padding-top: 5px;
+}
+
+.form-actions {
+  display: flow-root;
+  #cancelBtn { float: left; }
+  #saveBtn { float: right; margin-left: var(--component-gap-sm); }
+}
+
+// Dialog structure
+.unified-dialogheader {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: var(--component-gap-ssm);
+  padding: var(--component-gap-sm);
+  background-color: var(--cl-block-accent-color);
+}
+
+.unified-dialogcontent {
+  display: grid;
+  padding: var(--component-gap-sm);
+}
+
+.unified-dialogactions {
+  display: grid;
+  gap: var(--component-gap-ssm);
+  padding: var(--component-gap-sm);
+}

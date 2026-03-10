@@ -1,0 +1,22 @@
+import { createAction, props } from '@ngrx/store';
+import { PromptSet, Prompt } from '../../shared/models';
+
+export const loadPromptSets = createAction('[Prompt] Load Sets');
+export const loadPromptSetsSuccess = createAction('[Prompt] Load Sets Success', props<{ sets: PromptSet[] }>());
+export const selectSet = createAction('[Prompt] Select Set', props<{ slug: string }>());
+
+export const loadPrompts = createAction('[Prompt] Load Prompts', props<{ promptSet: string }>());
+export const loadPromptsSuccess = createAction('[Prompt] Load Prompts Success', props<{ prompts: Prompt[] }>());
+
+export const selectPrompt = createAction('[Prompt] Select Prompt', props<{ promptName: string }>());
+export const loadPromptData = createAction('[Prompt] Load Prompt Data', props<{ promptSet: string; promptName: string }>());
+export const loadPromptDataSuccess = createAction('[Prompt] Load Prompt Data Success', props<{ prompt: Prompt }>());
+
+export const updateSection = createAction('[Prompt] Update Section', props<{ key: string; value: string }>());
+export const selectKey = createAction('[Prompt] Select Key', props<{ key: string }>());
+
+export const savePrompt = createAction('[Prompt] Save', props<{ promptSet: string; promptName: string; metadata: Record<string, unknown>; sections: Record<string, string> }>());
+export const savePromptSuccess = createAction('[Prompt] Save Success', props<{ prompt: Prompt }>());
+
+export const setError = createAction('[Prompt] Set Error', props<{ error: string | null }>());
+export const setLoading = createAction('[Prompt] Set Loading', props<{ loading: boolean }>());

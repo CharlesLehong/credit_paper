@@ -1,0 +1,38 @@
+<div class="page-container">
+  <h1>Quick Assessment</h1>
+
+  @if (phase$ | async; as phase) {
+    @switch (phase) {
+      @case ('idle') {
+        <app-upload-view (start)="onStart($event)"></app-upload-view>
+      }
+      @case ('generating') {
+        <app-generating-view
+          [assessmentId]="(assessmentId$ | async) || ''"
+          (complete)="onGenerationComplete($event)">
+        </app-generating-view>
+      }
+      @case ('review') {
+        <app-review-view
+          [assessmentId]="(assessmentId$ | async) || ''"
+          (finalize)="onFinalize($event)">
+        </app-review-view>
+      }
+      @case ('complete') {
+        <app-complete-view
+          [assessmentId]="(assessmentId$ | async) || ''"
+          (reset)="onReset()">
+        </app-complete-view>
+      }
+      @case ('error') {
+        <div class="warning-box">
+          <mat-icon fontSet="material-symbols-outlined" class="icon-red">error</mat-icon>
+          <div>
+            <p>An error occurred during generation.</p>
+            <button class="my-button tertiary-color" (click)="onReset()">Start Over</button>
+          </div>
+        </div>
+      }
+    }
+  }
+</div>

@@ -1,0 +1,23 @@
+<nav class="sidebar" [class.collapsed]="collapsed">
+  <div class="sidebar-header">
+    <span class="logo" *ngIf="!collapsed">Credit Paper</span>
+    <button class="toggle-btn" (click)="toggle()">
+      <mat-icon fontSet="material-symbols-outlined">
+        {{ collapsed ? 'chevron_right' : 'chevron_left' }}
+      </mat-icon>
+    </button>
+  </div>
+
+  <mat-nav-list class="nav-list scroll-hidden">
+    @for (item of navItems; track item.route) {
+      <a mat-list-item
+         [routerLink]="item.route"
+         routerLinkActive="active"
+         [matTooltip]="collapsed ? item.label : ''"
+         matTooltipPosition="right">
+        <mat-icon matListItemIcon fontSet="material-symbols-outlined">{{ item.icon }}</mat-icon>
+        <span matListItemTitle *ngIf="!collapsed">{{ item.label }}</span>
+      </a>
+    }
+  </mat-nav-list>
+</nav>

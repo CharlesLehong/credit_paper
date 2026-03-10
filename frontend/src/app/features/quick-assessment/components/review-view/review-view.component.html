@@ -1,0 +1,42 @@
+<div class="review-layout">
+  <!-- Left: Section selector -->
+  <div class="selector-col">
+    <app-section-selector
+      [sections]="(sections$ | async) || []"
+      [selectedIndex]="(selectedIndex$ | async) || 0"
+      (sectionSelected)="onSelectSection($event)">
+    </app-section-selector>
+
+    <div class="bulk-actions">
+      <button class="my-button tertiary-color" (click)="approveAll()">Approve All</button>
+      <button class="my-button action-color"
+              [disabled]="!(allApproved$ | async)"
+              (click)="onFinalize()">
+        Finalize Report
+      </button>
+    </div>
+  </div>
+
+  <!-- Right: Editor + AI panel -->
+  <div class="editor-col">
+    @if (selectedSection$ | async; as section) {
+      <app-section-editor
+        [html]="section.html"
+        [title]="section.title"
+        [status]="section.status"
+        (save)="onSave(section.index, $event)"
+        (approve)="onApprove(section.index)"
+        (reset)="onReset(section.index)">
+      </app-section-editor>
+
+      <app-ai-update-panel
+        [currentHtml]="section.html"
+        [proposedHtml]="(currentAiProposal$ | async)"
+        [loading]="aiLoading"
+        (requestUpdate)="onAiUpdate(section.index, $event)"
+        (acceptProposal)="onAcceptAi(section.index)"
+        (rejectProposal)="onRejectAi(section.index)">
+      </app-ai-update-panel>
+    }
+  </div>
+</div>

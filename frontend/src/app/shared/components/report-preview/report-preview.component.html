@@ -1,0 +1,9 @@
+<div class="preview-container">
+  @if (_html) {
+    <iframe [srcdoc]="_html" class="preview-frame" sandbox="allow-same-origin"></iframe>
+  } @else {
+    <div class="empty-state">
+      <p class="grey-text">No report content to preview</p>
+    </div>
+  }
+</div>

@@ -1,0 +1,53 @@
+.panel {
+  background: var(--cl-card-background-color);
+  border: 1px solid var(--cl-primary-border-color);
+  padding: var(--component-gap-sm);
+  display: grid;
+  gap: var(--component-gap-ssm);
+}
+
+.request-form {
+  display: grid;
+  gap: var(--component-gap-ssm);
+}
+
+.instruction-input {
+  width: 100%;
+  padding: var(--component-gap-ssm);
+  border: 1px solid var(--cl-primary-border-color);
+  font-family: 'Source Sans Pro', sans-serif;
+  font-size: var(--smaller-font-size);
+  resize: vertical;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--component-gap-xsm);
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--component-gap-xsm) var(--component-gap-ssm);
+  background: var(--cl-block-accent-color);
+  font-size: var(--smaller-font-size);
+}
+
+.preview-tab {
+  padding: var(--component-gap-sm);
+  max-height: 300px;
+  overflow-y: auto;
+
+  ::ng-deep {
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+  }
+}
+
+.proposal-actions {
+  display: flex;
+  gap: var(--component-gap-ssm);
+  justify-content: flex-end;
+}

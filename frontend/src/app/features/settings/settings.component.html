@@ -1,0 +1,81 @@
+<div class="page-container">
+  <h1>Settings</h1>
+
+  <!-- API Keys -->
+  <mat-card>
+    <div card-header><h3>API Keys</h3></div>
+    <div card-body>
+      @if (keys) {
+        <div class="key-status">
+          <div class="key-row">
+            <span>Google API Key (Gemini)</span>
+            <mat-icon fontSet="material-symbols-outlined" [class]="keys.google_api_key ? 'icon-green' : 'icon-red'">
+              {{ keys.google_api_key ? 'check_circle' : 'cancel' }}
+            </mat-icon>
+          </div>
+          <div class="key-row">
+            <span>LlamaParse API Key</span>
+            <mat-icon fontSet="material-symbols-outlined" [class]="keys.llamaparse_api_key ? 'icon-green' : 'icon-red'">
+              {{ keys.llamaparse_api_key ? 'check_circle' : 'cancel' }}
+            </mat-icon>
+          </div>
+          <div class="key-row">
+            <span>Firecrawl API Key</span>
+            <mat-icon fontSet="material-symbols-outlined" [class]="keys.firecrawl_api_key ? 'icon-green' : 'icon-red'">
+              {{ keys.firecrawl_api_key ? 'check_circle' : 'cancel' }}
+            </mat-icon>
+          </div>
+          <div class="key-row">
+            <span>Azure Storage</span>
+            <mat-icon fontSet="material-symbols-outlined" [class]="keys.azure_storage ? 'icon-green' : 'icon-red'">
+              {{ keys.azure_storage ? 'check_circle' : 'cancel' }}
+            </mat-icon>
+          </div>
+        </div>
+      }
+
+      <h3>Update Keys</h3>
+      <div class="form-container">
+        <mat-form-field appearance="outline" class="turnbuckle-form-field">
+          <mat-label>Google API Key</mat-label>
+          <input matInput [(ngModel)]="apiKeyForm.google_api_key" type="password" placeholder="Enter new key...">
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="turnbuckle-form-field">
+          <mat-label>LlamaParse API Key</mat-label>
+          <input matInput [(ngModel)]="apiKeyForm.llamaparse_api_key" type="password" placeholder="Enter new key...">
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="turnbuckle-form-field">
+          <mat-label>Firecrawl API Key</mat-label>
+          <input matInput [(ngModel)]="apiKeyForm.firecrawl_api_key" type="password" placeholder="Enter new key...">
+        </mat-form-field>
+        <button class="my-button action-color" [disabled]="saving" (click)="saveKeys()">
+          {{ saving ? 'Saving...' : 'Update Keys' }}
+        </button>
+        @if (saveMessage) {
+          <p class="save-msg">{{ saveMessage }}</p>
+        }
+      </div>
+    </div>
+  </mat-card>
+
+  <!-- Models -->
+  @if (models) {
+    <mat-card>
+      <div card-header><h3>Models</h3></div>
+      <div card-body>
+        <div class="key-row">
+          <span>Default Model</span>
+          <strong>{{ models.default_model }}</strong>
+        </div>
+        <div class="key-row">
+          <span>Thinking Model</span>
+          <strong>{{ models.thinking_model }}</strong>
+        </div>
+        <div class="key-row">
+          <span>Available Models</span>
+          <span>{{ models.available.join(', ') }}</span>
+        </div>
+      </div>
+    </mat-card>
+  }
+</div>

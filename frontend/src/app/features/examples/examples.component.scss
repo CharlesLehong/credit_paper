@@ -1,0 +1,32 @@
+.header-row {
+  display: grid;
+  grid-template-columns: auto max-content;
+  align-items: center;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--component-gap-sm);
+}
+
+.markdown-preview {
+  background: #1e1e2e;
+  color: #cdd6f4;
+  padding: var(--component-gap-sm);
+  font-family: 'Consolas', monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.actions-cell {
+  display: flex;
+  gap: var(--component-gap-xsm);
+}
+
+.empty-state {
+  padding: var(--component-gap-lg);
+  text-align: center;
+}

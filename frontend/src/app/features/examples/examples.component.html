@@ -1,0 +1,84 @@
+<div class="page-container">
+  <div class="header-row">
+    <h1>Few-Shot Examples</h1>
+    <button class="my-button action-color" (click)="showUpload = !showUpload">
+      <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+      {{ showUpload ? 'Cancel' : 'Upload Example' }}
+    </button>
+  </div>
+
+  @if (showUpload) {
+    <mat-card>
+      <div card-header><h3>Upload New Example</h3></div>
+      <div card-body>
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="turnbuckle-form-field">
+            <mat-label>Prefix (e.g., "34")</mat-label>
+            <input matInput [(ngModel)]="uploadForm.prefix">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="turnbuckle-form-field">
+            <mat-label>Display Name</mat-label>
+            <input matInput [(ngModel)]="uploadForm.displayName">
+          </mat-form-field>
+        </div>
+        <app-file-uploader
+          label="Drop MD + PDF files here"
+          accept=".md,.pdf"
+          [multiple]="true"
+          (filesSelected)="onFilesSelected($event)">
+        </app-file-uploader>
+        @if (uploadFiles.length > 0) {
+          <p>{{ uploadFiles.length }} file(s) selected</p>
+        }
+        <button class="my-button action-color" (click)="upload()">Upload</button>
+      </div>
+    </mat-card>
+  }
+
+  @if (previewContent) {
+    <mat-card>
+      <div card-header>
+        <h3>Preview: {{ previewingPrefix }}</h3>
+        <button class="my-button secondary-color" (click)="previewContent = ''">Close</button>
+      </div>
+      <div card-body>
+        <pre class="markdown-preview">{{ previewContent }}</pre>
+      </div>
+    </mat-card>
+  }
+
+  <mat-card>
+    <div card-header><h3>All Examples</h3></div>
+    <div card-body class="no-pad">
+      @if (examples.length === 0) {
+        <div class="empty-state"><p class="grey-text">No examples uploaded</p></div>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Prefix</th>
+              <th>Name</th>
+              <th>Files</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ex of examples; track ex.prefix) {
+              <tr>
+                <td>{{ ex.prefix }}</td>
+                <td>{{ ex.displayName }}</td>
+                <td>{{ ex.files.length || 0 }} files</td>
+                <td>{{ ex.createdAt | dateFormat }}</td>
+                <td class="actions-cell">
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" (click)="preview(ex.prefix)">visibility</mat-icon>
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="deleteExample(ex.prefix)">delete</mat-icon>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </mat-card>
+</div>

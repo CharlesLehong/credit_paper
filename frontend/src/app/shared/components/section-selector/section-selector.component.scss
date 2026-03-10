@@ -1,0 +1,31 @@
+.selector-container {
+  background: var(--cl-card-background-color);
+  border: 1px solid var(--cl-primary-border-color);
+}
+
+.progress-header {
+  padding: var(--component-gap-ssm) var(--component-gap-sm);
+  border-bottom: 1px solid var(--cl-primary-border-color);
+
+  span {
+    font-size: var(--smaller-font-size);
+    color: var(--cl-off-text-color);
+    display: block;
+    margin-bottom: var(--component-gap-xsm);
+  }
+}
+
+mat-nav-list {
+  a {
+    border-radius: 0;
+
+    &.active {
+      background: var(--cl-block-accent-color);
+      border-left: 3px solid var(--cl-primary-color);
+    }
+
+    &:hover {
+      background: #f4f4f4;
+    }
+  }
+}

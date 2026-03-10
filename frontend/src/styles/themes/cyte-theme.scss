@@ -1,0 +1,30 @@
+// Default Cyte Theme
+:root .cyte-theme {
+  --cl-primary-color: #0b188f;
+  --cl-action-color: #3FAA24;
+}
+
+:root .bdo-theme {
+  --cl-primary-color: #323232;
+  --cl-action-color: #ED1A3B;
+  --cl-block-accent-color: #F4F4F4;
+  --cl-navigation-background-color: #F4F4F4;
+  --cl-navbar-text-color: var(--cl-primary-color);
+}
+
+:root .discovery-theme {
+  --cl-primary-color: #004B8D;
+  --cl-primary-color-shaded: #0073A1;
+}
+
+:root .tymebank-theme {
+  --cl-primary-color: #2D2D3A;
+  --cl-action-color: #3B308C;
+  --cl-block-accent-color: #F4F4F4;
+  --cl-navigation-background-color: var(--cl-block-accent-color);
+}
+
+:root .eskom-theme {
+  --cl-primary-color: #225298;
+  --cl-action-color: #81715D;
+}

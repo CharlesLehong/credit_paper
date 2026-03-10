@@ -1,0 +1,52 @@
+<div class="panel">
+  @if (!proposedHtml) {
+    <div class="request-form">
+      <h3>AI Section Update</h3>
+      <textarea [(ngModel)]="instruction"
+                placeholder="Describe what changes you want..."
+                rows="3"
+                class="instruction-input">
+      </textarea>
+
+      <app-file-uploader
+        label="Attach evidence files (optional)"
+        accept=".pdf,.xlsx,.xls,.doc,.docx,.png,.jpg"
+        [multiple]="true"
+        (filesSelected)="onFilesSelected($event)">
+      </app-file-uploader>
+
+      @if (evidenceFiles.length > 0) {
+        <div class="file-list">
+          @for (file of evidenceFiles; track $index) {
+            <div class="file-item">
+              <span>{{ file.name }}</span>
+              <mat-icon fontSet="material-symbols-outlined"
+                        class="clickable icon-red"
+                        (click)="removeFile($index)">close</mat-icon>
+            </div>
+          }
+        </div>
+      }
+
+      <button class="my-button action-color"
+              [disabled]="!instruction.trim() || loading"
+              (click)="submit()">
+        {{ loading ? 'Generating...' : 'Request AI Update' }}
+      </button>
+    </div>
+  } @else {
+    <mat-tab-group>
+      <mat-tab label="Current">
+        <div class="preview-tab" [innerHTML]="currentHtml"></div>
+      </mat-tab>
+      <mat-tab label="Proposed">
+        <div class="preview-tab" [innerHTML]="proposedHtml"></div>
+      </mat-tab>
+    </mat-tab-group>
+
+    <div class="proposal-actions">
+      <button class="my-button action-color" (click)="acceptProposal.emit()">Accept Changes</button>
+      <button class="my-button tertiary-color" (click)="rejectProposal.emit()">Reject</button>
+    </div>
+  }
+</div>

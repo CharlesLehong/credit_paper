@@ -1,0 +1,94 @@
+<div class="page-container">
+  <h1>Dashboard</h1>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <mat-card class="stat-card hover-card" routerLink="/quick-assessment">
+      <div card-body>
+        <mat-icon fontSet="material-symbols-outlined" class="icon-blue">bolt</mat-icon>
+        <h2>{{ stats.assessments }}</h2>
+        <p>Assessments</p>
+      </div>
+    </mat-card>
+    <mat-card class="stat-card hover-card" routerLink="/reports">
+      <div card-body>
+        <mat-icon fontSet="material-symbols-outlined" class="icon-green">description</mat-icon>
+        <h2>{{ stats.reports }}</h2>
+        <p>Reports</p>
+      </div>
+    </mat-card>
+    <mat-card class="stat-card hover-card" routerLink="/prompt-editor">
+      <div card-body>
+        <mat-icon fontSet="material-symbols-outlined" class="icon-progress">edit_note</mat-icon>
+        <h2>{{ stats.promptSets }}</h2>
+        <p>Prompt Sets</p>
+      </div>
+    </mat-card>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="actions-row">
+    <button class="my-button action-color" routerLink="/quick-assessment">
+      <mat-icon fontSet="material-symbols-outlined">bolt</mat-icon>
+      New Assessment
+    </button>
+    <button class="my-button tertiary-color" routerLink="/pipeline">
+      <mat-icon fontSet="material-symbols-outlined">conversion_path</mat-icon>
+      Run Pipeline
+    </button>
+  </div>
+
+  <!-- Recent Assessments -->
+  @if (recentAssessments.length > 0) {
+    <mat-card>
+      <div card-header><h3>Recent Assessments</h3></div>
+      <div card-body class="no-pad">
+        <table>
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Phase</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of recentAssessments; track a.id) {
+              <tr class="clickable" routerLink="/quick-assessment" [queryParams]="{id: a.id}">
+                <td>{{ a.companyName || 'Unnamed' }}</td>
+                <td><span class="status-badge" [class]="a.phase">{{ a.phase }}</span></td>
+                <td>{{ a.createdAt | dateFormat }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </mat-card>
+  }
+
+  <!-- Recent Reports -->
+  @if (recentReports.length > 0) {
+    <mat-card>
+      <div card-header><h3>Recent Reports</h3></div>
+      <div card-body class="no-pad">
+        <table>
+          <thead>
+            <tr>
+              <th>Filename</th>
+              <th>Company</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of recentReports; track r.id) {
+              <tr class="clickable" routerLink="/reports">
+                <td>{{ r.filename }}</td>
+                <td>{{ r.companyName || '-' }}</td>
+                <td>{{ r.createdAt | dateFormat }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </mat-card>
+  }
+</div>

@@ -1,0 +1,85 @@
+<div class="page-container">
+  <h1>Prompt Editor</h1>
+
+  <div class="editor-layout">
+    <!-- Left: Set + Prompt selector -->
+    <div class="selector-panel">
+      <mat-card>
+        <div card-header><h3>Prompt Sets</h3></div>
+        <div card-body class="no-pad">
+          <mat-nav-list>
+            @for (set of (promptSets$ | async) || []; track set.slug) {
+              <a mat-list-item
+                 [class.active]="activeSet === set.slug"
+                 (click)="selectSet(set.slug)">
+                <span matListItemTitle>{{ set.displayName }}</span>
+                @if (set.isDefault) {
+                  <span class="badge complete" matListItemMeta>Default</span>
+                }
+              </a>
+            }
+          </mat-nav-list>
+        </div>
+      </mat-card>
+
+      @if (activeSet) {
+        <mat-card>
+          <div card-header><h3>Prompts</h3></div>
+          <div card-body class="no-pad">
+            <mat-nav-list>
+              @for (prompt of (prompts$ | async) || []; track prompt.id) {
+                <a mat-list-item
+                   [class.active]="selectedPromptName === prompt.promptName"
+                   (click)="selectPrompt(activeSet, prompt.promptName)">
+                  <span matListItemTitle>{{ prompt.promptName }}</span>
+                </a>
+              }
+            </mat-nav-list>
+          </div>
+        </mat-card>
+      }
+    </div>
+
+    <!-- Right: Section editor -->
+    <div class="edit-panel">
+      @if (editedSections$ | async; as sections) {
+        @if (getSectionKeys(sections).length > 0) {
+          <mat-card>
+            <div card-header>
+              <h3>{{ selectedPromptName }}</h3>
+              <button class="my-button action-color"
+                      (click)="save(activeSet, selectedPromptName, sections)">
+                Save
+              </button>
+            </div>
+            <div card-body>
+              <div class="section-tabs">
+                @for (key of getSectionKeys(sections); track key) {
+                  <button class="my-button"
+                          [class.primary-color]="selectedKey === key"
+                          [class.secondary-color]="selectedKey !== key"
+                          (click)="selectKey(key)">
+                    {{ key }}
+                  </button>
+                }
+              </div>
+
+              @if (selectedKey) {
+                <textarea
+                  [value]="sections[selectedKey] || ''"
+                  (input)="updateSection(selectedKey, $any($event.target).value)"
+                  rows="20"
+                  class="section-textarea">
+                </textarea>
+              }
+            </div>
+          </mat-card>
+        } @else {
+          <div class="empty-state">
+            <p class="grey-text">Select a prompt set and prompt to begin editing</p>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</div>

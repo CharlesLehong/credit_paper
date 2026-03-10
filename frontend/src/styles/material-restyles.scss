@@ -1,0 +1,198 @@
+@use '@angular/material' as mat;
+
+// ── Material M2 Palette ──
+$cyte-primary: mat.m2-define-palette((
+  50: #e2e3f2,
+  100: #b6b9de,
+  200: #858bc8,
+  300: #545db2,
+  400: #303aa1,
+  500: #0b188f,
+  600: #0a1587,
+  700: #08117c,
+  800: #060e72,
+  900: #030860,
+  A100: #9195ff,
+  A200: #5e64ff,
+  A400: #2b32ff,
+  A700: #1219ff,
+  contrast: (
+    50: rgba(0, 0, 0, 0.87),
+    100: rgba(0, 0, 0, 0.87),
+    200: rgba(0, 0, 0, 0.87),
+    300: white,
+    400: white,
+    500: white,
+    600: white,
+    700: white,
+    800: white,
+    900: white,
+    A100: rgba(0, 0, 0, 0.87),
+    A200: white,
+    A400: white,
+    A700: white,
+  )
+));
+
+$cyte-accent: mat.m2-define-palette((
+  50: #e8f5e4,
+  100: #c5e7bc,
+  200: #9fd790,
+  300: #79c764,
+  400: #5cbb42,
+  500: #3FAA24,
+  600: #39a320,
+  700: #31991b,
+  800: #299016,
+  900: #1b7f0d,
+  A100: #b4ffaa,
+  A200: #84ff77,
+  A400: #54ff44,
+  A700: #3cff2a,
+  contrast: (
+    50: rgba(0, 0, 0, 0.87),
+    100: rgba(0, 0, 0, 0.87),
+    200: rgba(0, 0, 0, 0.87),
+    300: rgba(0, 0, 0, 0.87),
+    400: white,
+    500: white,
+    600: white,
+    700: white,
+    800: white,
+    900: white,
+    A100: rgba(0, 0, 0, 0.87),
+    A200: rgba(0, 0, 0, 0.87),
+    A400: rgba(0, 0, 0, 0.87),
+    A700: rgba(0, 0, 0, 0.87),
+  )
+));
+
+$cyte-theme: mat.m2-define-light-theme((
+  color: (
+    primary: $cyte-primary,
+    accent: $cyte-accent,
+  ),
+  typography: mat.m2-define-typography-config(
+    $font-family: 'Source Sans Pro, Helvetica Neue, sans-serif'
+  ),
+  density: 0,
+));
+
+@include mat.all-component-themes($cyte-theme);
+@include mat.elevation-classes();
+
+// ── Global Material Overrides ──
+
+// Buttons
+.mat-mdc-unelevated-button {
+  background-color: var(--cl-action-color) !important;
+  color: #fff !important;
+  min-width: 280px !important;
+  height: 45px !important;
+  line-height: 45px !important;
+  border-radius: 0 !important;
+}
+
+.mat-mdc-outlined-button {
+  border-radius: 0 !important;
+}
+
+.mat-mdc-raised-button {
+  border-radius: 0 !important;
+}
+
+// Cards
+.mat-mdc-card {
+  margin-bottom: 20px;
+  border-radius: 0 !important;
+  padding: 0;
+  border: 1px solid #e8e8e8;
+}
+
+// Dialogs
+.mat-mdc-dialog-container {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.custom-dialog .mat-mdc-dialog-container {
+  width: 1000px;
+  max-height: 95vh;
+}
+
+.custom-wide-dialog .mat-mdc-dialog-container {
+  width: 1300px;
+  max-width: 97%;
+}
+
+// Form fields
+.mat-mdc-form-field {
+  .mat-mdc-text-field-wrapper {
+    border-radius: 0 !important;
+  }
+}
+
+.turnbuckle-form-field .mat-mdc-text-field-wrapper {
+  background-color: white;
+}
+
+.turnbuckle-form-field.mat-mdc-form-field-appearance-fill {
+  .mat-mdc-text-field-wrapper {
+    background-color: #F4F5FA;
+  }
+}
+
+// Tables
+.mat-mdc-table {
+  td, th {
+    padding: 10px 15px;
+    border-bottom: 1px solid;
+  }
+  td:not(:first-child) {
+    border-left: 1px solid #f2f2f2;
+  }
+}
+
+// Select
+.mat-mdc-select-panel {
+  border-radius: 0 !important;
+  max-height: 200px !important;
+}
+
+// Expansion panels
+.mat-expansion-panel-header {
+  background: var(--cl-block-accent-color) !important;
+  height: 60px;
+  font-weight: 600;
+  color: var(--cl-primary-color);
+}
+
+.mat-expansion-panel-header:hover {
+  background: #eaeaea !important;
+}
+
+// Chips
+.mat-mdc-chip {
+  border-radius: 5px !important;
+  background: var(--cl-primary-color) !important;
+  color: var(--cl-button-text-color) !important;
+}
+
+// Checkbox
+.mat-mdc-checkbox.mat-mdc-checkbox-checked .mdc-checkbox__background {
+  background-color: var(--cl-action-color) !important;
+  border-color: var(--cl-action-color) !important;
+}
+
+// Focus/caret
+.mdc-text-field--focused .mdc-floating-label {
+  color: var(--cl-primary-color) !important;
+}
+
+// Tab group
+.mat-mdc-tab-group {
+  .mat-mdc-tab-header {
+    border-bottom: 1px solid var(--cl-primary-border-color);
+  }
+}

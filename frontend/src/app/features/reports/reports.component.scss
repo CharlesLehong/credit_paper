@@ -1,0 +1,34 @@
+.preview-panel {
+  background: var(--cl-card-background-color);
+  border: 1px solid var(--cl-primary-border-color);
+}
+
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--component-gap-ssm) var(--component-gap-sm);
+  background: var(--cl-block-accent-color);
+
+  div {
+    display: flex;
+    gap: var(--component-gap-xsm);
+
+    button {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  }
+}
+
+.actions-cell {
+  display: flex;
+  gap: var(--component-gap-xsm);
+}
+
+.empty-state {
+  padding: var(--component-gap-lg);
+  text-align: center;
+}

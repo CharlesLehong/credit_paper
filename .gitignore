@@ -1,0 +1,30 @@
+node_modules/
+dist/
+.env
+*.js.map
+*.d.ts
+
+# Backend build output
+backend/dist/
+
+# Frontend build output
+frontend/dist/
+frontend/.angular/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temp files
+tmp/
+temp/

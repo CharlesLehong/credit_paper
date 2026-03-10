@@ -1,0 +1,24 @@
+.log-terminal {
+  background: #1e1e2e;
+  color: #cdd6f4;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 13px;
+  padding: var(--component-gap-msm);
+  border-radius: 0;
+  max-height: 400px;
+  overflow-y: auto;
+  line-height: 1.6;
+}
+
+.log-line {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.cursor {
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}

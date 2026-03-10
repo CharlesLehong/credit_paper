@@ -1,0 +1,27 @@
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--component-gap-sm);
+}
+
+.file-name {
+  display: flex;
+  align-items: center;
+  gap: var(--component-gap-xsm);
+  color: var(--cl-action-color);
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--component-gap-xsm);
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--component-gap-xsm) var(--component-gap-ssm);
+  background: var(--cl-block-accent-color);
+  font-size: var(--smaller-font-size);
+}

@@ -1,0 +1,28 @@
+.uploader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--component-gap-ssm);
+  padding: var(--component-gap-lg);
+  border: 2px dashed var(--cl-primary-border-color);
+  background: var(--cl-card-background-color);
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+
+  &:hover, &.dragging {
+    border-color: var(--cl-action-color);
+    background: var(--cl-action-opacity-color);
+  }
+
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+  }
+
+  p {
+    color: var(--cl-off-text-color);
+    margin: 0;
+  }
+}

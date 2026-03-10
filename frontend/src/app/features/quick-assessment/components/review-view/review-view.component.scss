@@ -1,0 +1,22 @@
+.review-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: var(--component-gap-sm);
+}
+
+.selector-col {
+  display: grid;
+  gap: var(--component-gap-ssm);
+  align-content: start;
+}
+
+.bulk-actions {
+  display: grid;
+  gap: var(--component-gap-xsm);
+}
+
+.editor-col {
+  display: grid;
+  gap: var(--component-gap-sm);
+  align-content: start;
+}

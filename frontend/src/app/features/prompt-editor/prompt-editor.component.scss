@@ -1,0 +1,45 @@
+.editor-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: var(--component-gap-sm);
+}
+
+.selector-panel {
+  display: grid;
+  gap: var(--component-gap-ssm);
+  align-content: start;
+
+  mat-nav-list a.active {
+    background: var(--cl-block-accent-color);
+    border-left: 3px solid var(--cl-primary-color);
+  }
+}
+
+.section-tabs {
+  display: flex;
+  gap: var(--component-gap-xsm);
+  flex-wrap: wrap;
+
+  button {
+    height: 36px;
+    padding: 0 16px;
+    font-size: var(--smaller-font-size);
+  }
+}
+
+.section-textarea {
+  width: 100%;
+  min-height: 400px;
+  font-family: 'Consolas', monospace;
+  font-size: 13px;
+  padding: var(--component-gap-ssm);
+  border: 1px solid var(--cl-primary-border-color);
+  resize: vertical;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+}

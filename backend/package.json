@@ -1,0 +1,35 @@
+{
+  "name": "cyte-credit-paper-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "typeorm": "^0.2.45",
+    "mssql": "^6.4.1",
+    "tedious": "^9.2.3",
+    "@azure/storage-blob": "^12.26.0",
+    "@google/genai": "^1.0.0",
+    "winston": "^3.8.2",
+    "multer": "^1.4.5-lts.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "cheerio": "^1.0.0",
+    "axios": "^1.7.9",
+    "uuid": "^11.0.5",
+    "llamaindex": "^0.8.31"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/multer": "^1.4.12",
+    "@types/cors": "^2.8.17",
+    "@types/uuid": "^10.0.0",
+    "@types/node": "^22.13.0",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "~5.7.2"
+  }
+}

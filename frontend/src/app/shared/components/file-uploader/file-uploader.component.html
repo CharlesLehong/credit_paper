@@ -1,0 +1,15 @@
+<div class="uploader"
+     [class.dragging]="isDragging"
+     (dragover)="onDragOver($event)"
+     (dragleave)="onDragLeave()"
+     (drop)="onDrop($event)"
+     (click)="fileInput.click()">
+  <mat-icon fontSet="material-symbols-outlined" class="icon-blue">cloud_upload</mat-icon>
+  <p>{{ label }}</p>
+  <input #fileInput
+         type="file"
+         [accept]="accept"
+         [multiple]="multiple"
+         (change)="onFileInput($event)"
+         hidden>
+</div>

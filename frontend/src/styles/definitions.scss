@@ -1,0 +1,115 @@
+// Anchorpoint Design Tokens
+:root {
+  // ── Primary ──
+  --cl-primary-color: #0b188f;
+  --cl-primary-color-shaded: #4852aa;
+  --cl-primary-fade-color: #0b188fcc;
+  --cl-off-primary-color: #091d8f;
+  --cl-primary-lighter-color: #0b188f33;
+
+  // ── Action / Success (Green) ──
+  --cl-action-color: #3FAA24;
+  --cl-action-hover-color: #73d35b;
+  --cl-action-color-transparent: #97e285bb;
+  --cl-action-opacity-color: #ebf7e8;
+  --cl-action-download: #3FAA2433;
+
+  // ── Error / Danger ──
+  --cl-error-color: #d20101;
+  --cl-error-background-color: #ffe0e0;
+  --deep-red-color: #800109;
+  --red-color: #d20413;
+  --orange-color: #ff564e;
+
+  // ── Warning ──
+  --cl-warning-background-color: #eba73c;
+  --amber-color: #ffba31;
+  --cl-progress-state-color: #ff9300;
+
+  // ── Positive ──
+  --cl-positive-color: #288400;
+  --cl-positive-background-color: #def3d5;
+  --light-green-color: #73d35b;
+  --green-color: #23ab34;
+
+  // ── Text ──
+  --cl-text-color: #020205;
+  --cl-off-text-color: #707070;
+  --cl-subtext-color: #a3a3a3;
+  --cl-button-text-color: #fff;
+
+  // ── Background & Surface ──
+  --cl-background-color: #f9faf9;
+  --cl-background-color-darker: #ededed;
+  --cl-page-background-color: #fff;
+  --cl-card-background-color: #fff;
+  --cl-block-accent-color: #f4f5fa;
+
+  // ── Borders ──
+  --cl-primary-border-color: #dbe3f1;
+  --cl-card-pipe-color: #00000029;
+  --cl-box-shadow-color: #00000029;
+  --cl-control-border-color-dark: #00000050;
+  --cl-pale-border-color: #0b188f25;
+  --border-color: #dbe3f1;
+
+  // ── Navigation ──
+  --cl-navigation-background-color: var(--cl-primary-color);
+  --cl-navigation-color: var(--cl-primary-color);
+  --cl-navigation-hover-color: var(--cl-primary-fade-color);
+  --cl-navbar-color: var(--cl-primary-color);
+  --cl-navbar-text-color: var(--cl-background-color);
+
+  // ── Status Blocks ──
+  --block-green: #f7fbf5;
+  --block-text-green: #82c431;
+  --block-red: #f8d4d8;
+  --block-text-red: #e65769;
+  --block-grey: #dfdfdf;
+  --block-text-grey: #000000;
+
+  // ── Disabled / Inactive ──
+  --cl-inactive-color: #8c8c8c;
+  --cl-disabled-color: #00000015;
+  --cl-loading-content-color: #00000012;
+
+  // ── Label ──
+  --cl-label-color: #0b188f80;
+
+  // ── Badge ──
+  --cl-badge-color: #dbe3f1;
+
+  // ── Grey Scale ──
+  --cl-grey-color-lighter: #f2f2f2;
+  --cl-grey-color-light: #cfcfcf;
+  --cl-grey-color: #f4f5fa;
+  --cl-grey-color-darker: #404040;
+
+  // ── Breadcrumbs ──
+  --cl-breadcrumb-divider-color: #ccccce;
+  --cl-breadcrumb-text-color: var(--cl-action-opacity-color);
+
+  // ── Spacing Scale ──
+  --component-gap-xxlg: 80px;
+  --component-gap-xlg: 60px;
+  --component-gap-lg: 40px;
+  --component-gap-md: 30px;
+  --component-gap-sm: 20px;
+  --component-gap-msm: 15px;
+  --component-gap-ssm: 10px;
+  --component-gap-xsm: 5px;
+  --component-gap-xxsm: 3px;
+
+  // ── Typography ──
+  --base-font-size: 16px;
+  --smaller-font-size: 14px;
+  --smallest-font-size: 12px;
+
+  // ── Icon Sizing ──
+  --component-icon-md: 48px;
+  --component-icon-sm: 32px;
+  --component-icon-ssm: 16px;
+
+  // ── Border Radius ──
+  --border-radius: 5px;
+}

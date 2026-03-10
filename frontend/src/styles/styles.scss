@@ -1,0 +1,65 @@
+// Global Typography & Element Styles
+
+body {
+  font-family: 'Source Sans Pro', sans-serif;
+  font-weight: 500;
+  font-size: var(--base-font-size);
+  color: var(--cl-text-color);
+  background-color: var(--cl-background-color);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1 { font-size: 24px; line-height: 31px; font-weight: bolder; margin: 0; }
+h2 { font-size: 22px; line-height: 28px; font-weight: bold; margin: 0; }
+h3 { font-size: 16px; line-height: 20px; font-weight: bold; margin: 0; }
+h4 { font-size: 12px; line-height: 14px; font-weight: normal; margin: 0; }
+
+a {
+  color: var(--cl-primary-color);
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+// Tables
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+
+  th, td {
+    padding: 15px 20px;
+    border: 1px solid #f2f2f2;
+    text-align: left;
+  }
+
+  th {
+    color: rgba(0, 0, 0, 0.54);
+    font-weight: normal;
+  }
+}
+
+// Scrollbar hiding utility
+.scroll-hidden {
+  overflow-y: auto;
+  &::-webkit-scrollbar { display: none !important; }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+// Container
+.container {
+  max-width: 1280px;
+  width: 80vw;
+  margin: auto;
+}
+
+// Page layout
+.page-container {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--component-gap-md);
+  padding: var(--component-gap-md);
+}

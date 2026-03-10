@@ -1,0 +1,11 @@
+<div class="log-terminal" #logContainer>
+  @for (line of logs; track $index) {
+    <div class="log-line">{{ line }}</div>
+  }
+  @if (connected && !complete) {
+    <div class="log-line cursor">_</div>
+  }
+  @if (logs.length === 0 && !connected) {
+    <div class="log-line grey-text">Waiting for logs...</div>
+  }
+</div>
