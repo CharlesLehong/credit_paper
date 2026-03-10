@@ -24,6 +24,6 @@ export class PromptSet {
   @CreateDateColumn()
   created_at!: Date;
 
-  @OneToMany(() => Prompt, (prompt) => prompt.prompt_set_entity)
+  @OneToMany(() => Prompt, (prompt) => prompt.prompt_set)
   prompts!: Prompt[];
 }

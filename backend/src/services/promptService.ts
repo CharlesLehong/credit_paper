@@ -1,5 +1,5 @@
 import { get_connection } from '../config/database';
-import { PromptSet, Prompt, PromptVersion } from '../entities/prompt';
+import { PromptSet, Prompt, PromptSection, PromptVersion, PromptVersionSection } from '../entities/prompt';
 import { PromptData } from '../core/promptBuilder';
 import logger from '../utils/logging';
 
@@ -30,8 +30,7 @@ export class PromptService {
 
   async delete_prompt_set(id: string): Promise<void> {
     const conn = get_connection();
-    // Delete associated prompts and versions first
-    await conn.getRepository(PromptVersion).delete({ prompt_set_id: id });
+    // Cascade from Prompt handles PromptVersion → PromptVersionSection and PromptSection cleanup
     await conn.getRepository(Prompt).delete({ prompt_set_id: id });
     await conn.getRepository(PromptSet).delete(id);
   }
@@ -41,24 +40,42 @@ export class PromptService {
     const source_set = await this.get_prompt_set(source_id);
     if (!source_set) throw new Error(`Prompt set "${source_id}" not found`);
 
-    // Create new set
     const new_set = await this.create_prompt_set({
       name,
       description: source_set.description,
       cloned_from: source_id,
     });
 
-    // Clone all prompts
-    const prompts = await conn.getRepository(Prompt).find({ where: { prompt_set_id: source_id } });
+    const prompts = await conn.getRepository(Prompt).find({
+      where: { prompt_set_id: source_id },
+      relations: ['sections'],
+    });
+
+    const prompt_repo = conn.getRepository(Prompt);
+    const section_repo = conn.getRepository(PromptSection);
+
     for (const prompt of prompts) {
-      await conn.getRepository(Prompt).save(
-        conn.getRepository(Prompt).create({
+      const new_prompt = await prompt_repo.save(
+        prompt_repo.create({
           prompt_set_id: new_set.id,
           prompt_name: prompt.prompt_name,
-          metadata: prompt.metadata,
-          sections: prompt.sections,
+          updated_at: new Date(),
         })
       );
+
+      if (prompt.sections) {
+        for (const section of prompt.sections) {
+          await section_repo.save(
+            section_repo.create({
+              prompt_id: new_prompt.id,
+              title: section.title,
+              description: section.description,
+              content: section.content,
+              sort_order: section.sort_order,
+            })
+          );
+        }
+      }
     }
 
     return new_set;
@@ -67,9 +84,7 @@ export class PromptService {
   async set_default_prompt_set(id: string): Promise<void> {
     const conn = get_connection();
     const repo = conn.getRepository(PromptSet);
-    // Clear all defaults
     await repo.update({}, { is_default: false });
-    // Set new default
     await repo.update(id, { is_default: true });
   }
 
@@ -82,81 +97,139 @@ export class PromptService {
 
   async list_prompts(prompt_set_id: string): Promise<Prompt[]> {
     const repo = get_connection().getRepository(Prompt);
-    return repo.find({ where: { prompt_set_id }, order: { prompt_name: 'ASC' } });
+    return repo.find({
+      where: { prompt_set_id },
+      relations: ['sections'],
+      order: { prompt_name: 'ASC' },
+    });
   }
 
   async get_prompt(prompt_set_id: string, prompt_name: string): Promise<Prompt | undefined> {
     const repo = get_connection().getRepository(Prompt);
-    return repo.findOne({ where: { prompt_set_id, prompt_name } });
+    return repo.findOne({
+      where: { prompt_set_id, prompt_name },
+      relations: ['sections'],
+    });
   }
 
   async save_prompt(
     prompt_set_id: string,
     prompt_name: string,
-    metadata: Record<string, any>,
-    sections: Record<string, string>
+    sections: { title: string; description?: string | null; content: string; sort_order: number }[]
   ): Promise<Prompt> {
-    const repo = get_connection().getRepository(Prompt);
-    let prompt = await repo.findOne({ where: { prompt_set_id, prompt_name } });
+    const conn = get_connection();
+    const prompt_repo = conn.getRepository(Prompt);
+    const section_repo = conn.getRepository(PromptSection);
 
-    // Save version before updating
-    if (prompt) {
-      await this.create_version(prompt_set_id, prompt_name, prompt.metadata || {}, prompt.sections || {});
+    let prompt = await prompt_repo.findOne({
+      where: { prompt_set_id, prompt_name },
+      relations: ['sections'],
+    });
+
+    // Save version before updating (snapshot current sections)
+    if (prompt && prompt.sections && prompt.sections.length > 0) {
+      await this.create_version(prompt.id, prompt.sections);
     }
 
     if (prompt) {
-      prompt.metadata = metadata;
-      prompt.sections = sections;
+      await section_repo.delete({ prompt_id: prompt.id });
       prompt.updated_at = new Date();
-      return repo.save(prompt);
+      await prompt_repo.save(prompt);
     } else {
-      prompt = repo.create({ prompt_set_id, prompt_name, metadata, sections, updated_at: new Date() });
-      return repo.save(prompt);
+      prompt = await prompt_repo.save(
+        prompt_repo.create({ prompt_set_id, prompt_name, updated_at: new Date() })
+      );
     }
+
+    for (const s of sections) {
+      await section_repo.save(
+        section_repo.create({
+          prompt_id: prompt.id,
+          title: s.title,
+          description: s.description || null,
+          content: s.content,
+          sort_order: s.sort_order,
+        })
+      );
+    }
+
+    return (await prompt_repo.findOne({
+      where: { id: prompt.id },
+      relations: ['sections'],
+    }))!;
   }
 
   async delete_prompt(prompt_set_id: string, prompt_name: string): Promise<void> {
     const conn = get_connection();
-    await conn.getRepository(PromptVersion).delete({ prompt_set_id, prompt_name });
     await conn.getRepository(Prompt).delete({ prompt_set_id, prompt_name });
   }
 
   // ── Versions ──
 
   async create_version(
-    prompt_set_id: string,
-    prompt_name: string,
-    metadata: Record<string, any>,
-    sections: Record<string, string>
+    prompt_id: string,
+    sections: PromptSection[]
   ): Promise<PromptVersion> {
-    const repo = get_connection().getRepository(PromptVersion);
+    const conn = get_connection();
+    const version_repo = conn.getRepository(PromptVersion);
+    const vs_repo = conn.getRepository(PromptVersionSection);
+
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const version = repo.create({ prompt_set_id, prompt_name, timestamp, metadata, sections });
-    return repo.save(version);
+    const version = await version_repo.save(
+      version_repo.create({ prompt_id, timestamp })
+    );
+
+    const sorted = [...sections].sort((a, b) => a.sort_order - b.sort_order);
+    for (const s of sorted) {
+      await vs_repo.save(
+        vs_repo.create({
+          prompt_version_id: version.id,
+          title: s.title,
+          content: s.content,
+          sort_order: s.sort_order,
+        })
+      );
+    }
+
+    return (await version_repo.findOne({
+      where: { id: version.id },
+      relations: ['sections'],
+    }))!;
   }
 
   async list_versions(prompt_set_id: string, prompt_name: string): Promise<PromptVersion[]> {
+    const prompt = await this.get_prompt(prompt_set_id, prompt_name);
+    if (!prompt) return [];
+
     const repo = get_connection().getRepository(PromptVersion);
     return repo.find({
-      where: { prompt_set_id, prompt_name },
+      where: { prompt_id: prompt.id },
+      relations: ['sections'],
       order: { created_at: 'DESC' },
     });
   }
 
   async get_version(id: string): Promise<PromptVersion | undefined> {
     const repo = get_connection().getRepository(PromptVersion);
-    return repo.findOne({ where: { id } });
+    return repo.findOne({ where: { id }, relations: ['prompt', 'sections'] });
   }
 
   async revert_to_version(id: string): Promise<Prompt> {
     const version = await this.get_version(id);
     if (!version) throw new Error(`Version ${id} not found`);
 
+    const sections_array = (version.sections || [])
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map(s => ({
+        title: s.title,
+        content: s.content || '',
+        sort_order: s.sort_order,
+      }));
+
     return this.save_prompt(
-      version.prompt_set_id,
-      version.prompt_name,
-      version.metadata || {},
-      version.sections || {}
+      version.prompt.prompt_set_id,
+      version.prompt.prompt_name,
+      sections_array
     );
   }
 
@@ -166,10 +239,13 @@ export class PromptService {
     const prompt = await this.get_prompt(prompt_set_id, prompt_name);
     if (!prompt) throw new Error(`Prompt "${prompt_name}" not found in set "${prompt_set_id}"`);
 
-    return {
-      metadata: prompt.metadata || {},
-      sections: prompt.sections || {},
-    };
+    const sorted_sections = (prompt.sections || []).sort((a, b) => a.sort_order - b.sort_order);
+    const sections: Record<string, string> = {};
+    for (const s of sorted_sections) {
+      sections[s.title] = s.content || '';
+    }
+
+    return { sections };
   }
 }
 

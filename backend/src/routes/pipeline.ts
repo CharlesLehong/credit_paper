@@ -84,7 +84,7 @@ router.post(
             } catch { /* use default */ }
 
             if (!instructions) {
-              instructions = { metadata: {}, sections: { default: 'Generate a financial condition assessment report.' } };
+              instructions = { sections: { default: 'Generate a financial condition assessment report.' } };
             }
 
             const gen_result = await generate_report({
@@ -108,7 +108,7 @@ router.post(
             } catch { /* use default */ }
 
             if (!audit_criteria) {
-              audit_criteria = { metadata: {}, sections: { default: 'Audit the report for accuracy and completeness.' } };
+              audit_criteria = { sections: { default: 'Audit the report for accuracy and completeness.' } };
             }
 
             const result = await audit_report(task_id, report_html, parsed_markdown, audit_criteria, req.body.model);

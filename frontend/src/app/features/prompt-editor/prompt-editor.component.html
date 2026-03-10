@@ -43,7 +43,7 @@
     <!-- Right: Section editor -->
     <div class="edit-panel">
       @if (editedSections$ | async; as sections) {
-        @if (getSectionKeys(sections).length > 0) {
+        @if (sections.length > 0) {
           <mat-card>
             <div card-header>
               <h3>{{ selectedPromptName }}</h3>
@@ -54,20 +54,20 @@
             </div>
             <div card-body>
               <div class="section-tabs">
-                @for (key of getSectionKeys(sections); track key) {
+                @for (section of sections; track section.id) {
                   <button class="my-button"
-                          [class.primary-color]="selectedKey === key"
-                          [class.secondary-color]="selectedKey !== key"
-                          (click)="selectKey(key)">
-                    {{ key }}
+                          [class.primary-color]="selectedSectionId === section.id"
+                          [class.secondary-color]="selectedSectionId !== section.id"
+                          (click)="selectSection(section.id)">
+                    {{ section.title }}
                   </button>
                 }
               </div>
 
-              @if (selectedKey) {
+              @if (getSelectedSection(sections); as selected) {
                 <textarea
-                  [value]="sections[selectedKey] || ''"
-                  (input)="updateSection(selectedKey, $any($event.target).value)"
+                  [value]="selected.content || ''"
+                  (input)="updateSection(selected.id, $any($event.target).value)"
                   rows="20"
                   class="section-textarea">
                 </textarea>

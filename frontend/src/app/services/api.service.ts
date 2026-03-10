@@ -117,8 +117,8 @@ export class ApiService {
     return this.http.get<Prompt>(`/api/prompts/${promptSetId}/${promptName}`);
   }
 
-  savePrompt(promptSetId: string, promptName: string, metadata: Record<string, unknown>, sections: Record<string, string>): Observable<Prompt> {
-    return this.http.put<Prompt>(`/api/prompts/${promptSetId}/${promptName}`, { metadata, sections });
+  savePrompt(promptSetId: string, promptName: string, sections: { title: string; description?: string | null; content: string; sort_order: number }[]): Observable<Prompt> {
+    return this.http.put<Prompt>(`/api/prompts/${promptSetId}/${promptName}`, { sections });
   }
 
   deletePrompt(promptSetId: string, promptName: string): Observable<{ status: string }> {

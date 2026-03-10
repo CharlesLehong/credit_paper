@@ -1,7 +1,6 @@
 import logger from '../utils/logging';
 
 export interface PromptData {
-  metadata: Record<string, any>;
   sections: Record<string, string>;
 }
 
@@ -12,12 +11,6 @@ export interface PromptData {
 export function assemble_prompt(prompt_data: PromptData): string {
   const parts: string[] = [];
 
-  // Add metadata context if present
-  if (prompt_data.metadata?.description) {
-    parts.push(`# ${prompt_data.metadata.description}`);
-  }
-
-  // Add sections in order
   for (const [key, content] of Object.entries(prompt_data.sections)) {
     if (content && content.trim()) {
       parts.push(content.trim());

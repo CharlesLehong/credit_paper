@@ -10,7 +10,7 @@ export const promptReducer = createReducer(
   })),
 
   on(actions.selectSet, (state, { id }) => ({
-    ...state, activeSet: id, prompts: [], selectedPrompt: null, promptData: null, editedSections: {},
+    ...state, activeSet: id, prompts: [], selectedPrompt: null, promptData: null, editedSections: [],
   })),
 
   on(actions.loadPromptsSuccess, (state, { prompts }) => ({
@@ -18,23 +18,32 @@ export const promptReducer = createReducer(
   })),
 
   on(actions.selectPrompt, (state, { promptName }) => ({
-    ...state, selectedPrompt: promptName, promptData: null, editedSections: {},
+    ...state, selectedPrompt: promptName, promptData: null, editedSections: [],
   })),
 
   on(actions.loadPromptDataSuccess, (state, { prompt }) => ({
-    ...state, promptData: prompt, editedSections: prompt.sections ? { ...prompt.sections } : {}, loading: false,
+    ...state,
+    promptData: prompt,
+    editedSections: prompt.sections ? [...prompt.sections].sort((a, b) => a.sortOrder - b.sortOrder) : [],
+    loading: false,
   })),
 
-  on(actions.updateSection, (state, { key, value }) => ({
-    ...state, editedSections: { ...state.editedSections, [key]: value },
+  on(actions.updateSection, (state, { sectionId, content }) => ({
+    ...state,
+    editedSections: state.editedSections.map(s =>
+      s.id === sectionId ? { ...s, content } : s
+    ),
   })),
 
-  on(actions.selectKey, (state, { key }) => ({
-    ...state, selectedKey: key,
+  on(actions.selectSection, (state, { sectionId }) => ({
+    ...state, selectedSectionId: sectionId,
   })),
 
   on(actions.savePromptSuccess, (state, { prompt }) => ({
-    ...state, promptData: prompt, editedSections: prompt.sections ? { ...prompt.sections } : {}, loading: false,
+    ...state,
+    promptData: prompt,
+    editedSections: prompt.sections ? [...prompt.sections].sort((a, b) => a.sortOrder - b.sortOrder) : [],
+    loading: false,
   })),
 
   on(actions.setLoading, (state, { loading }) => ({ ...state, loading })),

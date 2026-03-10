@@ -1,26 +1,29 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, Unique } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, OneToMany, JoinColumn, Unique } from "typeorm";
+import { Prompt } from "./Prompt";
+import { PromptVersionSection } from "./PromptVersionSection";
 
-@Entity('prompt_versions')
-@Unique(['prompt_set_id', 'prompt_name', 'timestamp'])
+@Entity("prompt_versions")
+@Unique(["prompt_id", "timestamp"])
 export class PromptVersion {
-  @PrimaryGeneratedColumn('uuid')
-  id!: string;
+    @PrimaryGeneratedColumn("uuid")
+    id!: string;
 
-  @Column('uuid')
-  prompt_set_id!: string;
+    @Column("uuid")
+    prompt_id!: string;
 
-  @Column('varchar', { length: 255 })
-  prompt_name!: string;
+    @ManyToOne(() => Prompt, { onDelete: "CASCADE" })
+    @JoinColumn({ name: "prompt_id" })
+    prompt!: Prompt;
 
-  @Column('varchar', { length: 50 })
-  timestamp!: string;
+    @Column("varchar", { length: 50 })
+    timestamp!: string;
 
-  @Column('simple-json', { nullable: true })
-  metadata!: Record<string, any> | null;
+    @Column("varchar", { length: 255, default: "lehongcharles@gmail.com" })
+    created_by!: string;
 
-  @Column('simple-json', { nullable: true })
-  sections!: Record<string, string> | null;
+    @CreateDateColumn()
+    created_at!: Date;
 
-  @CreateDateColumn()
-  created_at!: Date;
+    @OneToMany(() => PromptVersionSection, (section) => section.prompt_version)
+    sections!: PromptVersionSection[];
 }

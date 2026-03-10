@@ -30,10 +30,10 @@
         </div>
       </div>
       <div card-body>
-        @for (key of getSectionKeys(selectedVersion.sections); track key) {
+        @for (section of selectedVersion.sections; track section.id) {
           <div class="version-section">
-            <h4>{{ key }}</h4>
-            <pre>{{ selectedVersion.sections?.[key] }}</pre>
+            <h4>{{ section.title }}</h4>
+            <pre>{{ section.content }}</pre>
           </div>
         }
       </div>
@@ -57,7 +57,7 @@
             @for (v of versions; track v.id) {
               <tr>
                 <td>{{ v.timestamp }}</td>
-                <td>{{ getSectionKeys(v.sections).length }}</td>
+                <td>{{ v.sections.length }}</td>
                 <td>{{ v.createdAt | dateFormat:'long' }}</td>
                 <td class="actions-cell">
                   <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" (click)="viewVersion(v)">visibility</mat-icon>

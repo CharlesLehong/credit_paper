@@ -182,7 +182,7 @@ export class AssessmentService {
       }
 
       if (!instructions) {
-        instructions = { metadata: {}, sections: { default: 'Generate a financial condition assessment report.' } };
+        instructions = { sections: { default: 'Generate a financial condition assessment report.' } };
       }
 
       // Generate report

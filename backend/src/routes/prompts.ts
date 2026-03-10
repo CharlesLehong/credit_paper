@@ -30,12 +30,11 @@ router.get('/:setId/:name', async (req, res, next) => {
 // PUT /api/prompts/:setId/:name — Save/update a prompt
 router.put('/:setId/:name', async (req, res, next) => {
   try {
-    const { metadata, sections } = req.body;
-    if (!sections) return res.status(400).json({ error: 'sections are required' });
+    const { sections } = req.body;
+    if (!sections || !Array.isArray(sections)) return res.status(400).json({ error: 'sections array is required' });
     const prompt = await prompt_service.save_prompt(
       req.params.setId,
       req.params.name,
-      metadata || {},
       sections
     );
     res.json(prompt);

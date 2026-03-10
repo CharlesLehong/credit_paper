@@ -59,8 +59,4 @@ export class VersionHistoryComponent implements OnInit {
       this.selectedVersion = null;
     });
   }
-
-  getSectionKeys(sections: Record<string, string> | null): string[] {
-    return sections ? Object.keys(sections) : [];
-  }
 }

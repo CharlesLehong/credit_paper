@@ -49,8 +49,8 @@ export class PromptEffects {
   savePrompt$ = createEffect(() =>
     this.actions$.pipe(
       ofType(actions.savePrompt),
-      switchMap(({ promptSetId, promptName, metadata, sections }) =>
-        this.api.savePrompt(promptSetId, promptName, metadata, sections).pipe(
+      switchMap(({ promptSetId, promptName, sections }) =>
+        this.api.savePrompt(promptSetId, promptName, sections).pipe(
           map(prompt => actions.savePromptSuccess({ prompt })),
           catchError(err => of(actions.setError({ error: err.message })))
         )

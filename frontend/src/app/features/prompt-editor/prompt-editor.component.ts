@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { Store } from '@ngrx/store';
 import { Observable, Subscription } from 'rxjs';
-import { PromptSet, Prompt } from '../../shared/models';
+import { PromptSet, Prompt, PromptSection } from '../../shared/models';
 import * as promptActions from '../../store/prompt/prompt.actions';
 import * as promptSelectors from '../../store/prompt/prompt.selectors';
 
@@ -27,11 +27,11 @@ import * as promptSelectors from '../../store/prompt/prompt.selectors';
 export class PromptEditorComponent implements OnInit, OnDestroy {
   promptSets$: Observable<PromptSet[]>;
   prompts$: Observable<Prompt[]>;
-  editedSections$: Observable<Record<string, string>>;
+  editedSections$: Observable<PromptSection[]>;
 
   activeSetId = '';
   selectedPromptName = '';
-  selectedKey = '';
+  selectedSectionId = '';
   private subs: Subscription[] = [];
 
   constructor(private store: Store) {
@@ -45,7 +45,7 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.store.select(promptSelectors.selectActiveSet).subscribe(v => this.activeSetId = v || ''),
       this.store.select(promptSelectors.selectSelectedPromptName).subscribe(v => this.selectedPromptName = v || ''),
-      this.store.select(promptSelectors.selectSelectedKey).subscribe(v => this.selectedKey = v || ''),
+      this.store.select(promptSelectors.selectSelectedSectionId).subscribe(v => this.selectedSectionId = v || ''),
     );
   }
 
@@ -63,21 +63,28 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
     this.store.dispatch(promptActions.loadPromptData({ promptSetId, promptName }));
   }
 
-  selectKey(key: string): void {
-    this.store.dispatch(promptActions.selectKey({ key }));
+  selectSection(sectionId: string): void {
+    this.store.dispatch(promptActions.selectSection({ sectionId }));
   }
 
-  updateSection(key: string, value: string): void {
-    this.store.dispatch(promptActions.updateSection({ key, value }));
+  updateSection(sectionId: string, content: string): void {
+    this.store.dispatch(promptActions.updateSection({ sectionId, content }));
   }
 
-  save(promptSetId: string, promptName: string, sections: Record<string, string>): void {
+  save(promptSetId: string, promptName: string, sections: PromptSection[]): void {
     this.store.dispatch(promptActions.savePrompt({
-      promptSetId, promptName, metadata: {}, sections,
+      promptSetId,
+      promptName,
+      sections: sections.map(s => ({
+        title: s.title,
+        description: s.description,
+        content: s.content || '',
+        sort_order: s.sortOrder,
+      })),
     }));
   }
 
-  getSectionKeys(sections: Record<string, string>): string[] {
-    return Object.keys(sections);
+  getSelectedSection(sections: PromptSection[]): PromptSection | undefined {
+    return sections.find(s => s.id === this.selectedSectionId);
   }
 }

@@ -71,18 +71,38 @@ export interface Prompt {
   id: string;
   promptSetId: string;
   promptName: string;
-  metadata: Record<string, unknown> | null;
-  sections: Record<string, string> | null;
+  createdBy: string;
   updatedAt: string | null;
+  sections: PromptSection[];
+}
+
+export interface PromptSection {
+  id: string;
+  promptId: string;
+  title: string;
+  description: string | null;
+  content: string | null;
+  sortOrder: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface PromptVersion {
   id: string;
-  promptSetId: string;
-  promptName: string;
+  promptId: string;
   timestamp: string;
-  metadata: Record<string, unknown> | null;
-  sections: Record<string, string> | null;
+  sections: PromptVersionSection[];
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface PromptVersionSection {
+  id: string;
+  promptVersionId: string;
+  title: string;
+  content: string | null;
+  sortOrder: number;
   createdAt: string;
 }
 

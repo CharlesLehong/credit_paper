@@ -1,4 +1,4 @@
-import { PromptSet, Prompt } from '../../shared/models';
+import { PromptSet, Prompt, PromptSection } from '../../shared/models';
 
 export interface PromptState {
   promptSets: PromptSet[];
@@ -6,8 +6,8 @@ export interface PromptState {
   prompts: Prompt[];
   selectedPrompt: string | null;
   promptData: Prompt | null;
-  editedSections: Record<string, string>;
-  selectedKey: string | null;
+  editedSections: PromptSection[];
+  selectedSectionId: string | null;
   loading: boolean;
   error: string | null;
 }
@@ -18,8 +18,8 @@ export const initialPromptState: PromptState = {
   prompts: [],
   selectedPrompt: null,
   promptData: null,
-  editedSections: {},
-  selectedKey: null,
+  editedSections: [],
+  selectedSectionId: null,
   loading: false,
   error: null,
 };
