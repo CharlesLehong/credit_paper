@@ -1,16 +1,16 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, Unique } from 'typeorm';
 
 @Entity('prompt_versions')
-@Unique(['promptSet', 'promptName', 'timestamp'])
+@Unique(['prompt_set', 'prompt_name', 'timestamp'])
 export class PromptVersion {
-  @PrimaryGeneratedColumn()
-  id!: number;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
 
   @Column('varchar', { length: 100 })
-  promptSet!: string;
+  prompt_set!: string;
 
   @Column('varchar', { length: 255 })
-  promptName!: string;
+  prompt_name!: string;
 
   @Column('varchar', { length: 50 })
   timestamp!: string;
@@ -22,5 +22,5 @@ export class PromptVersion {
   sections!: Record<string, string> | null;
 
   @CreateDateColumn()
-  createdAt!: Date;
+  created_at!: Date;
 }

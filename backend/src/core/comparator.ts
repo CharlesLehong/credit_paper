@@ -1,10 +1,10 @@
-import * as geminiClient from './geminiClient';
-import { buildComparisonPrompt } from './promptBuilder';
-import { pushLog } from '../services/logManager';
+import * as gemini_client from './geminiClient';
+import { build_comparison_prompt } from './promptBuilder';
+import { push_log } from '../services/logManager';
 import logger from '../utils/logging';
 
 export interface ComparisonResult {
-  htmlReport: string;
+  html_report: string;
   similarities: string[];
   differences: string[];
 }
@@ -12,36 +12,36 @@ export interface ComparisonResult {
 /**
  * Compare a human-written report against an LLM-generated report.
  */
-export async function compareReports(
-  taskId: string,
-  humanReport: string,
-  llmReport: string,
+export async function compare_reports(
+  task_id: string,
+  human_report: string,
+  llm_report: string,
   model?: string
 ): Promise<ComparisonResult> {
-  pushLog(taskId, 'stage', JSON.stringify({ stage: 'compare', status: 'running' }));
-  pushLog(taskId, 'log', 'Starting report comparison...');
+  push_log(task_id, 'stage', JSON.stringify({ stage: 'compare', status: 'running' }));
+  push_log(task_id, 'log', 'Starting report comparison...');
 
-  const prompt = buildComparisonPrompt(humanReport, llmReport);
+  const prompt = build_comparison_prompt(human_report, llm_report);
 
-  const response = await geminiClient.generateContent(prompt, undefined, {
+  const response = await gemini_client.generate_content(prompt, undefined, {
     model,
     temperature: 0.2,
-    maxOutputTokens: 32768,
+    max_output_tokens: 32768,
   });
 
-  pushLog(taskId, 'log', 'Comparison complete');
-  pushLog(taskId, 'stage', JSON.stringify({ stage: 'compare', status: 'complete' }));
+  push_log(task_id, 'log', 'Comparison complete');
+  push_log(task_id, 'stage', JSON.stringify({ stage: 'compare', status: 'complete' }));
 
-  const htmlReport = extractHtml(response);
+  const html_report = extract_html(response);
 
   return {
-    htmlReport,
+    html_report,
     similarities: [],
     differences: [],
   };
 }
 
-function extractHtml(text: string): string {
+function extract_html(text: string): string {
   const match = text.match(/```html\s*([\s\S]*?)\s*```/);
   return match ? match[1].trim() : text.trim();
 }

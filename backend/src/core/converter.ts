@@ -10,15 +10,15 @@ export interface ReportJson {
     tables: any[];
   }[];
   metadata: {
-    convertedAt: string;
-    sectionCount: number;
+    converted_at: string;
+    section_count: number;
   };
 }
 
 /**
  * Convert an HTML report to structured JSON.
  */
-export function htmlToJson(html: string): ReportJson {
+export function html_to_json(html: string): ReportJson {
   const $ = cheerio.load(html);
   const sections: ReportJson['sections'] = [];
 
@@ -37,7 +37,7 @@ export function htmlToJson(html: string): ReportJson {
           tables: [],
         });
       } else if (tag === 'table') {
-        const table = parseTable($, el);
+        const table = parse_table($, el);
         if (sections.length > 0) {
           sections[sections.length - 1].tables.push(table);
         }
@@ -55,23 +55,23 @@ export function htmlToJson(html: string): ReportJson {
     title,
     sections,
     metadata: {
-      convertedAt: new Date().toISOString(),
-      sectionCount: sections.length,
+      converted_at: new Date().toISOString(),
+      section_count: sections.length,
     },
   };
 }
 
-function parseTable($: cheerio.CheerioAPI, tableEl: any): any {
+function parse_table($: cheerio.CheerioAPI, table_el: any): any {
   const headers: string[] = [];
   const rows: string[][] = [];
 
-  $(tableEl)
+  $(table_el)
     .find('thead tr th, thead tr td')
     .each((_i, th) => {
       headers.push($(th).text().trim());
     });
 
-  $(tableEl)
+  $(table_el)
     .find('tbody tr')
     .each((_i, tr) => {
       const row: string[] = [];

@@ -3,8 +3,8 @@ import { Example } from './Example';
 
 @Entity('example_files')
 export class ExampleFile {
-  @PrimaryGeneratedColumn()
-  id!: number;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
 
   @Column('varchar', { length: 50 })
   prefix!: string;
@@ -13,15 +13,15 @@ export class ExampleFile {
   filename!: string;
 
   @Column('varchar', { length: 50 })
-  fileType!: string;
+  file_type!: string;
 
   @Column('int', { default: 0 })
-  sizeBytes!: number;
+  size_bytes!: number;
 
   @Column('varchar', { length: 500 })
-  storagePath!: string;
+  storage_path!: string;
 
   @ManyToOne(() => Example, (example) => example.files)
   @JoinColumn({ name: 'prefix', referencedColumnName: 'prefix' })
-  exampleEntity!: Example;
+  example_entity!: Example;
 }

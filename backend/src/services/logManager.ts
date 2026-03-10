@@ -5,44 +5,45 @@ import logger from '../utils/logging';
 
 interface LogQueue {
   emitter: EventEmitter;
-  createdAt: Date;
+  created_at: Date;
 }
 
 const queues = new Map<string, LogQueue>();
 
-export function createLogQueue(taskId: string): EventEmitter {
+export function create_log_queue(task_id: string): EventEmitter {
   const emitter = new EventEmitter();
   emitter.setMaxListeners(20);
-  queues.set(taskId, { emitter, createdAt: new Date() });
-  logger.debug(`Created log queue for task ${taskId}`);
+  queues.set(task_id, { emitter, created_at: new Date() });
+  logger.debug(`Created log queue for task ${task_id}`);
   return emitter;
 }
 
-export function getLogQueue(taskId: string): EventEmitter | null {
-  return queues.get(taskId)?.emitter ?? null;
+export function get_log_queue(task_id: string): EventEmitter | null {
+  return queues.get(task_id)?.emitter ?? null;
 }
 
-export function pushLog(taskId: string, event: string, data: string): void {
-  const queue = queues.get(taskId);
+export function push_log(task_id: string, event: string, data: string): void {
+  const queue = queues.get(task_id);
   if (queue) {
     queue.emitter.emit(event, data);
   }
 }
 
-export function destroyLogQueue(taskId: string): void {
-  const queue = queues.get(taskId);
+export function destroy_log_queue(task_id: string): void {
+  const queue = queues.get(task_id);
   if (queue) {
     queue.emitter.removeAllListeners();
-    queues.delete(taskId);
-    logger.debug(`Destroyed log queue for task ${taskId}`);
+    queues.delete(task_id);
+    logger.debug(`Destroyed log queue for task ${task_id}`);
   }
 }
 
-export function streamSSE(taskId: string, res: Response): void {
-  const emitter = getLogQueue(taskId);
+export function stream_sse(task_id: string, res: Response): void {
+  let emitter = get_log_queue(task_id);
+
+  // If queue doesn't exist yet (race condition), create one and wait
   if (!emitter) {
-    res.status(404).json({ error: 'No active task found' });
-    return;
+    emitter = create_log_queue(task_id);
   }
 
   res.writeHead(200, {
@@ -52,40 +53,40 @@ export function streamSSE(taskId: string, res: Response): void {
     'X-Accel-Buffering': 'no',
   });
 
-  const sendEvent = (event: string, data: string) => {
+  const send_event = (event: string, data: string) => {
     res.write(`event: ${event}\ndata: ${data}\n\n`);
   };
 
-  const onLog = (data: string) => sendEvent('log', data);
-  const onStage = (data: string) => sendEvent('stage', data);
-  const onSection = (data: string) => sendEvent('section', data);
-  const onComplete = (data: string) => {
-    sendEvent('complete', data || 'done');
+  const on_log = (data: string) => send_event('log', data);
+  const on_stage = (data: string) => send_event('stage', data);
+  const on_section = (data: string) => send_event('section', data);
+  const on_complete = (data: string) => {
+    send_event('complete', data || 'done');
     cleanup();
   };
-  const onError = (data: string) => {
-    sendEvent('error', data);
+  const on_error = (data: string) => {
+    send_event('error', data);
     cleanup();
   };
 
-  emitter.on('log', onLog);
-  emitter.on('stage', onStage);
-  emitter.on('section', onSection);
-  emitter.on('complete', onComplete);
-  emitter.on('error', onError);
+  emitter.on('log', on_log);
+  emitter.on('stage', on_stage);
+  emitter.on('section', on_section);
+  emitter.on('complete', on_complete);
+  emitter.on('error', on_error);
 
   // Heartbeat to keep connection alive through proxies
   const heartbeat = setInterval(() => {
     res.write(': heartbeat\n\n');
-  }, settings.sseHeartbeatInterval);
+  }, settings.sse_heartbeat_interval);
 
   const cleanup = () => {
     clearInterval(heartbeat);
-    emitter.off('log', onLog);
-    emitter.off('stage', onStage);
-    emitter.off('section', onSection);
-    emitter.off('complete', onComplete);
-    emitter.off('error', onError);
+    emitter.off('log', on_log);
+    emitter.off('stage', on_stage);
+    emitter.off('section', on_section);
+    emitter.off('complete', on_complete);
+    emitter.off('error', on_error);
     res.end();
   };
 

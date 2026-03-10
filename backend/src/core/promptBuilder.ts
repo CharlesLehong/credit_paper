@@ -9,44 +9,44 @@ export interface PromptData {
  * Assemble a full prompt string from prompt sections.
  * Sections are concatenated in order, separated by double newlines.
  */
-export function assemblePrompt(promptData: PromptData): string {
+export function assemble_prompt(prompt_data: PromptData): string {
   const parts: string[] = [];
 
   // Add metadata context if present
-  if (promptData.metadata?.description) {
-    parts.push(`# ${promptData.metadata.description}`);
+  if (prompt_data.metadata?.description) {
+    parts.push(`# ${prompt_data.metadata.description}`);
   }
 
   // Add sections in order
-  for (const [key, content] of Object.entries(promptData.sections)) {
+  for (const [key, content] of Object.entries(prompt_data.sections)) {
     if (content && content.trim()) {
       parts.push(content.trim());
     }
   }
 
   const assembled = parts.join('\n\n');
-  logger.debug(`Assembled prompt: ${assembled.length} characters from ${Object.keys(promptData.sections).length} sections`);
+  logger.debug(`Assembled prompt: ${assembled.length} characters from ${Object.keys(prompt_data.sections).length} sections`);
   return assembled;
 }
 
 /**
  * Build the full report generation prompt with few-shot examples.
  */
-export function buildReportPrompt(
+export function build_report_prompt(
   instructions: PromptData,
-  financialData: string,
-  businessDescription: string,
-  fewShotExamples?: { input: string; output: string }[]
+  financial_data: string,
+  business_description: string,
+  few_shot_examples?: { input: string; output: string }[]
 ): string {
   const parts: string[] = [];
 
   // System instructions
-  parts.push(assemblePrompt(instructions));
+  parts.push(assemble_prompt(instructions));
 
   // Few-shot examples
-  if (fewShotExamples && fewShotExamples.length > 0) {
+  if (few_shot_examples && few_shot_examples.length > 0) {
     parts.push('\n## Examples\n');
-    for (const example of fewShotExamples) {
+    for (const example of few_shot_examples) {
       parts.push('### Example Input:');
       parts.push(example.input);
       parts.push('### Example Output:');
@@ -56,11 +56,11 @@ export function buildReportPrompt(
 
   // Actual input
   parts.push('\n## Financial Data\n');
-  parts.push(financialData);
+  parts.push(financial_data);
 
-  if (businessDescription) {
+  if (business_description) {
     parts.push('\n## Business Description\n');
-    parts.push(businessDescription);
+    parts.push(business_description);
   }
 
   parts.push('\n## Your Task\n');
@@ -72,18 +72,18 @@ export function buildReportPrompt(
 /**
  * Build the audit prompt.
  */
-export function buildAuditPrompt(
-  auditCriteria: PromptData,
-  reportHtml: string,
-  financialData: string
+export function build_audit_prompt(
+  audit_criteria: PromptData,
+  report_html: string,
+  financial_data: string
 ): string {
   const parts: string[] = [];
 
-  parts.push(assemblePrompt(auditCriteria));
+  parts.push(assemble_prompt(audit_criteria));
   parts.push('\n## Report to Audit\n');
-  parts.push(reportHtml);
+  parts.push(report_html);
   parts.push('\n## Source Financial Data\n');
-  parts.push(financialData);
+  parts.push(financial_data);
   parts.push('\n## Your Task\n');
   parts.push('Audit the above report against the criteria and provide your assessment for each category.');
 
@@ -93,9 +93,9 @@ export function buildAuditPrompt(
 /**
  * Build the comparison prompt.
  */
-export function buildComparisonPrompt(
-  humanReport: string,
-  llmReport: string
+export function build_comparison_prompt(
+  human_report: string,
+  llm_report: string
 ): string {
-  return `## Human Report\n\n${humanReport}\n\n## LLM Report\n\n${llmReport}\n\n## Your Task\n\nCompare the two reports above. Identify differences in structure, content accuracy, tone, and completeness. Provide a detailed comparison report in HTML format.`;
+  return `## Human Report\n\n${human_report}\n\n## LLM Report\n\n${llm_report}\n\n## Your Task\n\nCompare the two reports above. Identify differences in structure, content accuracy, tone, and completeness. Provide a detailed comparison report in HTML format.`;
 }

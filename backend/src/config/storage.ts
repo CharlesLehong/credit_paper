@@ -1,24 +1,24 @@
 import { BlobServiceClient } from '@azure/storage-blob';
 import { settings } from './settings';
 
-let blobServiceClient: BlobServiceClient | null = null;
+let blob_service_client: BlobServiceClient | null = null;
 
-export function getBlobServiceClient(): BlobServiceClient {
-  if (!blobServiceClient) {
-    if (!settings.azureStorageConnectionString) {
+export function get_blob_service_client(): BlobServiceClient {
+  if (!blob_service_client) {
+    if (!settings.azure_storage_connection_string) {
       throw new Error('AZURE_STORAGE_CONNECTION_STRING is not configured');
     }
-    blobServiceClient = BlobServiceClient.fromConnectionString(
-      settings.azureStorageConnectionString
+    blob_service_client = BlobServiceClient.fromConnectionString(
+      settings.azure_storage_connection_string
     );
   }
-  return blobServiceClient;
+  return blob_service_client;
 }
 
-export async function ensureContainers(): Promise<void> {
-  const client = getBlobServiceClient();
+export async function ensure_containers(): Promise<void> {
+  const client = get_blob_service_client();
   for (const container of Object.values(settings.containers)) {
-    const containerClient = client.getContainerClient(container);
-    await containerClient.createIfNotExists();
+    const container_client = client.getContainerClient(container);
+    await container_client.createIfNotExists();
   }
 }

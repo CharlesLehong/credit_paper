@@ -1,4 +1,4 @@
-import { getBlobServiceClient } from '../config/storage';
+import { get_blob_service_client } from '../config/storage';
 import { settings } from '../config/settings';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -7,45 +7,45 @@ import { v4 as uuidv4 } from 'uuid';
 import logger from '../utils/logging';
 
 export class StorageService {
-  private getContainerClient(container: string) {
-    return getBlobServiceClient().getContainerClient(container);
+  private get_container_client(container: string) {
+    return get_blob_service_client().getContainerClient(container);
   }
 
-  async uploadFile(
+  async upload_file(
     container: string,
-    blobName: string,
+    blob_name: string,
     data: Buffer | string,
-    contentType?: string
+    content_type?: string
   ): Promise<string> {
-    const containerClient = this.getContainerClient(container);
-    const blockBlobClient = containerClient.getBlockBlobClient(blobName);
+    const container_client = this.get_container_client(container);
+    const block_blob_client = container_client.getBlockBlobClient(blob_name);
     const buffer = typeof data === 'string' ? Buffer.from(data, 'utf-8') : data;
-    await blockBlobClient.upload(buffer, buffer.length, {
-      blobHTTPHeaders: contentType ? { blobContentType: contentType } : undefined,
+    await block_blob_client.upload(buffer, buffer.length, {
+      blobHTTPHeaders: content_type ? { blobContentType: content_type } : undefined,
     });
-    logger.info(`Uploaded ${blobName} to ${container}`);
-    return blobName;
+    logger.info(`Uploaded ${blob_name} to ${container}`);
+    return blob_name;
   }
 
-  async uploadFileFromPath(
+  async upload_file_from_path(
     container: string,
-    blobName: string,
-    filePath: string,
-    contentType?: string
+    blob_name: string,
+    file_path: string,
+    content_type?: string
   ): Promise<string> {
-    const containerClient = this.getContainerClient(container);
-    const blockBlobClient = containerClient.getBlockBlobClient(blobName);
-    await blockBlobClient.uploadFile(filePath, {
-      blobHTTPHeaders: contentType ? { blobContentType: contentType } : undefined,
+    const container_client = this.get_container_client(container);
+    const block_blob_client = container_client.getBlockBlobClient(blob_name);
+    await block_blob_client.uploadFile(file_path, {
+      blobHTTPHeaders: content_type ? { blobContentType: content_type } : undefined,
     });
-    logger.info(`Uploaded ${filePath} as ${blobName} to ${container}`);
-    return blobName;
+    logger.info(`Uploaded ${file_path} as ${blob_name} to ${container}`);
+    return blob_name;
   }
 
-  async downloadFile(container: string, blobName: string): Promise<Buffer> {
-    const containerClient = this.getContainerClient(container);
-    const blockBlobClient = containerClient.getBlockBlobClient(blobName);
-    const response = await blockBlobClient.download(0);
+  async download_file(container: string, blob_name: string): Promise<Buffer> {
+    const container_client = this.get_container_client(container);
+    const block_blob_client = container_client.getBlockBlobClient(blob_name);
+    const response = await block_blob_client.download(0);
     const chunks: Buffer[] = [];
     for await (const chunk of response.readableStreamBody as NodeJS.ReadableStream) {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
@@ -53,44 +53,44 @@ export class StorageService {
     return Buffer.concat(chunks);
   }
 
-  async downloadToTempFile(container: string, blobName: string): Promise<string> {
-    const ext = path.extname(blobName);
-    const tempPath = path.join(os.tmpdir(), `${uuidv4()}${ext}`);
-    const containerClient = this.getContainerClient(container);
-    const blockBlobClient = containerClient.getBlockBlobClient(blobName);
-    await blockBlobClient.downloadToFile(tempPath);
-    return tempPath;
+  async download_to_temp_file(container: string, blob_name: string): Promise<string> {
+    const ext = path.extname(blob_name);
+    const temp_path = path.join(os.tmpdir(), `${uuidv4()}${ext}`);
+    const container_client = this.get_container_client(container);
+    const block_blob_client = container_client.getBlockBlobClient(blob_name);
+    await block_blob_client.downloadToFile(temp_path);
+    return temp_path;
   }
 
-  async deleteFile(container: string, blobName: string): Promise<void> {
-    const containerClient = this.getContainerClient(container);
-    const blockBlobClient = containerClient.getBlockBlobClient(blobName);
-    await blockBlobClient.deleteIfExists();
-    logger.info(`Deleted ${blobName} from ${container}`);
+  async delete_file(container: string, blob_name: string): Promise<void> {
+    const container_client = this.get_container_client(container);
+    const block_blob_client = container_client.getBlockBlobClient(blob_name);
+    await block_blob_client.deleteIfExists();
+    logger.info(`Deleted ${blob_name} from ${container}`);
   }
 
-  async deleteFiles(container: string, prefix: string): Promise<void> {
-    const containerClient = this.getContainerClient(container);
-    for await (const blob of containerClient.listBlobsFlat({ prefix })) {
-      await containerClient.getBlockBlobClient(blob.name).deleteIfExists();
+  async delete_files(container: string, prefix: string): Promise<void> {
+    const container_client = this.get_container_client(container);
+    for await (const blob of container_client.listBlobsFlat({ prefix })) {
+      await container_client.getBlockBlobClient(blob.name).deleteIfExists();
     }
     logger.info(`Deleted blobs with prefix ${prefix} from ${container}`);
   }
 
-  async listFiles(container: string, prefix?: string): Promise<string[]> {
-    const containerClient = this.getContainerClient(container);
+  async list_files(container: string, prefix?: string): Promise<string[]> {
+    const container_client = this.get_container_client(container);
     const files: string[] = [];
-    for await (const blob of containerClient.listBlobsFlat({ prefix })) {
+    for await (const blob of container_client.listBlobsFlat({ prefix })) {
       files.push(blob.name);
     }
     return files;
   }
 
-  cleanupTempFile(tempPath: string): void {
-    fs.rm(tempPath, { force: true }, (err) => {
-      if (err) logger.warn(`Failed to cleanup temp file ${tempPath}: ${err.message}`);
+  cleanup_temp_file(temp_path: string): void {
+    fs.rm(temp_path, { force: true }, (err) => {
+      if (err) logger.warn(`Failed to cleanup temp file ${temp_path}: ${err.message}`);
     });
   }
 }
 
-export const storageService = new StorageService();
+export const storage_service = new StorageService();

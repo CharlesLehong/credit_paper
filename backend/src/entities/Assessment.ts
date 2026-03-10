@@ -1,52 +1,52 @@
-import { Entity, PrimaryColumn, Column, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
 
 @Entity('assessments')
 export class Assessment {
-  @PrimaryColumn('varchar', { length: 36 })
+  @PrimaryGeneratedColumn('uuid')
   id!: string;
 
   @Column('varchar', { length: 50, default: 'idle' })
   phase!: string;
 
   @Column('varchar', { length: 100, nullable: true })
-  modelChoice!: string | null;
+  model_choice!: string | null;
 
   @Column('nvarchar', { length: 'MAX', nullable: true })
-  headHtml!: string | null;
+  head_html!: string | null;
 
   @Column('simple-json', { nullable: true })
   sections!: any[] | null;
 
   @Column('simple-json', { nullable: true })
-  pendingAiProposals!: Record<string, any> | null;
+  pending_ai_proposals!: Record<string, any> | null;
 
   @Column('simple-json', { nullable: true })
-  chatHistories!: Record<string, any[]> | null;
+  chat_histories!: Record<string, any[]> | null;
 
   @Column('varchar', { length: 255, nullable: true })
-  reportFilename!: string | null;
+  report_filename!: string | null;
 
   @Column('varchar', { length: 255, nullable: true })
-  reportName!: string | null;
+  report_name!: string | null;
 
   @Column('varchar', { length: 255, nullable: true })
-  companyName!: string | null;
+  company_name!: string | null;
 
   @Column('varchar', { length: 100, nullable: true })
-  promptSet!: string | null;
+  prompt_set!: string | null;
 
   @Column('simple-json', { nullable: true })
-  inputFiles!: string[] | null;
+  input_files!: string[] | null;
 
   @Column('simple-json', { nullable: true })
   changes!: Record<string, any> | null;
 
   @CreateDateColumn()
-  createdAt!: Date;
+  created_at!: Date;
 
   @Column('datetime', { nullable: true })
-  generatedAt!: Date | null;
+  generated_at!: Date | null;
 
   @Column('datetime', { nullable: true })
-  finalizedAt!: Date | null;
+  finalized_at!: Date | null;
 }

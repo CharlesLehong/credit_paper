@@ -1,15 +1,15 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
-import { createLogQueue, pushLog, destroyLogQueue, streamSSE } from '../services/logManager';
-import { parseDocument } from '../core/parser';
-import { generateReport } from '../core/reportGenerator';
-import { auditReport } from '../core/auditor';
-import { compareReports } from '../core/comparator';
-import { htmlToJson } from '../core/converter';
-import { generateBusinessDescription } from '../core/businessDesc';
-import { promptService } from '../services/promptService';
-import { storageService } from '../services/storageService';
+import { create_log_queue, push_log, destroy_log_queue, stream_sse } from '../services/logManager';
+import { parse_document } from '../core/parser';
+import { generate_report } from '../core/reportGenerator';
+import { audit_report } from '../core/auditor';
+import { compare_reports } from '../core/comparator';
+import { html_to_json } from '../core/converter';
+import { generate_business_description } from '../core/businessDesc';
+import { prompt_service } from '../services/promptService';
+import { storage_service } from '../services/storageService';
 import { settings } from '../config/settings';
 import logger from '../utils/logging';
 
@@ -25,61 +25,61 @@ router.post(
   ]),
   async (req, res, next) => {
     try {
-      const taskId = uuidv4();
+      const task_id = uuidv4();
       const stages = JSON.parse(req.body.stages || '[]') as string[];
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-      const inputFiles = files['input_files'] || [];
-      const humanReport = files['human_report']?.[0];
+      const input_files = files['input_files'] || [];
+      const human_report = files['human_report']?.[0];
 
-      createLogQueue(taskId);
+      create_log_queue(task_id);
 
       // Return task ID immediately, process in background
-      res.status(202).json({ taskId });
+      res.status(202).json({ taskId: task_id });
 
       // Run pipeline stages sequentially in background
       (async () => {
         try {
-          let parsedMarkdown = '';
-          let businessDesc = '';
-          let reportHtml = '';
-          let auditHtml = '';
+          let parsed_markdown = '';
+          let business_desc = '';
+          let report_html = '';
+          let audit_html = '';
 
           // Stage 1: Parse
-          if (stages.includes('parse') && inputFiles.length > 0) {
-            pushLog(taskId, 'stage', JSON.stringify({ stage: 'parse', status: 'running' }));
-            for (const file of inputFiles) {
-              pushLog(taskId, 'log', `Parsing ${file.originalname}...`);
+          if (stages.includes('parse') && input_files.length > 0) {
+            push_log(task_id, 'stage', JSON.stringify({ stage: 'parse', status: 'running' }));
+            for (const file of input_files) {
+              push_log(task_id, 'log', `Parsing ${file.originalname}...`);
               // Write to temp file
               const fs = await import('fs');
               const os = await import('os');
               const path = await import('path');
-              const tempPath = path.join(os.tmpdir(), `${uuidv4()}-${file.originalname}`);
-              fs.writeFileSync(tempPath, file.buffer);
+              const temp_path = path.join(os.tmpdir(), `${uuidv4()}-${file.originalname}`);
+              fs.writeFileSync(temp_path, file.buffer);
 
-              const md = await parseDocument(tempPath);
-              parsedMarkdown += `\n\n# ${file.originalname}\n\n${md}`;
-              fs.rmSync(tempPath, { force: true });
-              pushLog(taskId, 'log', `Parsed ${file.originalname}: ${md.length} chars`);
+              const md = await parse_document(temp_path);
+              parsed_markdown += `\n\n# ${file.originalname}\n\n${md}`;
+              fs.rmSync(temp_path, { force: true });
+              push_log(task_id, 'log', `Parsed ${file.originalname}: ${md.length} chars`);
             }
-            pushLog(taskId, 'stage', JSON.stringify({ stage: 'parse', status: 'complete' }));
+            push_log(task_id, 'stage', JSON.stringify({ stage: 'parse', status: 'complete' }));
           }
 
           // Stage 2: Business Description
           if (stages.includes('business_desc')) {
-            const companyName = req.body.company_name || 'Unknown Company';
-            const websiteUrl = req.body.website_url || '';
-            businessDesc = await generateBusinessDescription(
-              taskId, companyName, websiteUrl, req.body.model
+            const company_name = req.body.company_name || 'Unknown Company';
+            const website_url = req.body.website_url || '';
+            business_desc = await generate_business_description(
+              task_id, company_name, website_url, req.body.model
             );
           }
 
           // Stage 3: Generate Report
           if (stages.includes('generate')) {
-            const promptSet = req.body.prompt_set || (await promptService.getDefaultPromptSet())?.slug;
+            const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.slug;
             let instructions;
             try {
-              if (promptSet) {
-                instructions = await promptService.getPromptData(promptSet, 'report_instructions');
+              if (prompt_set) {
+                instructions = await prompt_service.get_prompt_data(prompt_set, 'report_instructions');
               }
             } catch { /* use default */ }
 
@@ -87,53 +87,53 @@ router.post(
               instructions = { metadata: {}, sections: { default: 'Generate a financial condition assessment report.' } };
             }
 
-            reportHtml = await generateReport({
-              taskId,
-              financialDataPaths: [],
+            report_html = await generate_report({
+              task_id,
+              financial_data_paths: [],
               instructions,
-              businessDescription: businessDesc,
+              business_description: business_desc,
               model: req.body.model,
             });
           }
 
           // Stage 4: Audit
-          if (stages.includes('audit') && reportHtml) {
-            let auditCriteria;
+          if (stages.includes('audit') && report_html) {
+            let audit_criteria;
             try {
-              const promptSet = req.body.prompt_set || (await promptService.getDefaultPromptSet())?.slug;
-              if (promptSet) {
-                auditCriteria = await promptService.getPromptData(promptSet, 'audit_criteria');
+              const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.slug;
+              if (prompt_set) {
+                audit_criteria = await prompt_service.get_prompt_data(prompt_set, 'audit_criteria');
               }
             } catch { /* use default */ }
 
-            if (!auditCriteria) {
-              auditCriteria = { metadata: {}, sections: { default: 'Audit the report for accuracy and completeness.' } };
+            if (!audit_criteria) {
+              audit_criteria = { metadata: {}, sections: { default: 'Audit the report for accuracy and completeness.' } };
             }
 
-            const result = await auditReport(taskId, reportHtml, parsedMarkdown, auditCriteria, req.body.model);
-            auditHtml = result.htmlReport;
+            const result = await audit_report(task_id, report_html, parsed_markdown, audit_criteria, req.body.model);
+            audit_html = result.html_report;
           }
 
           // Stage 5: Compare
-          if (stages.includes('compare') && reportHtml && humanReport) {
-            const humanHtml = humanReport.buffer.toString('utf-8');
-            await compareReports(taskId, humanHtml, reportHtml, req.body.model);
+          if (stages.includes('compare') && report_html && human_report) {
+            const human_html = human_report.buffer.toString('utf-8');
+            await compare_reports(task_id, human_html, report_html, req.body.model);
           }
 
           // Stage 6: Convert
-          if (stages.includes('convert') && reportHtml) {
-            pushLog(taskId, 'stage', JSON.stringify({ stage: 'convert', status: 'running' }));
-            const json = htmlToJson(reportHtml);
-            pushLog(taskId, 'log', `Converted to JSON: ${json.sections.length} sections`);
-            pushLog(taskId, 'stage', JSON.stringify({ stage: 'convert', status: 'complete' }));
+          if (stages.includes('convert') && report_html) {
+            push_log(task_id, 'stage', JSON.stringify({ stage: 'convert', status: 'running' }));
+            const json = html_to_json(report_html);
+            push_log(task_id, 'log', `Converted to JSON: ${json.sections.length} sections`);
+            push_log(task_id, 'stage', JSON.stringify({ stage: 'convert', status: 'complete' }));
           }
 
-          pushLog(taskId, 'complete', 'Pipeline finished');
+          push_log(task_id, 'complete', 'Pipeline finished');
         } catch (err) {
-          pushLog(taskId, 'error', (err as Error).message);
+          push_log(task_id, 'error', (err as Error).message);
           logger.error(`Pipeline error: ${(err as Error).message}`);
         } finally {
-          setTimeout(() => destroyLogQueue(taskId), 60000);
+          setTimeout(() => destroy_log_queue(task_id), 60000);
         }
       })();
     } catch (err) {
@@ -144,7 +144,7 @@ router.post(
 
 // GET /api/pipeline/:taskId/logs — SSE log stream for pipeline
 router.get('/:taskId/logs', (req, res) => {
-  streamSSE(req.params.taskId, res);
+  stream_sse(req.params.taskId, res);
 });
 
 export default router;

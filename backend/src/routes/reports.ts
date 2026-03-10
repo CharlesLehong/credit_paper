@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { getConnection } from '../config/database';
+import { get_connection } from '../config/database';
 import { Report } from '../entities/Report';
-import { storageService } from '../services/storageService';
+import { storage_service } from '../services/storageService';
 import { settings } from '../config/settings';
 
 const router = Router();
@@ -9,8 +9,8 @@ const router = Router();
 // GET /api/reports — List all reports
 router.get('/', async (_req, res, next) => {
   try {
-    const repo = getConnection().getRepository(Report);
-    const reports = await repo.find({ order: { createdAt: 'DESC' } });
+    const repo = get_connection().getRepository(Report);
+    const reports = await repo.find({ order: { created_at: 'DESC' } });
     res.json(reports);
   } catch (err) {
     next(err);
@@ -20,13 +20,13 @@ router.get('/', async (_req, res, next) => {
 // GET /api/reports/:id/preview — Get report HTML for iframe preview
 router.get('/:id/preview', async (req, res, next) => {
   try {
-    const repo = getConnection().getRepository(Report);
-    const report = await repo.findOne({ where: { id: parseInt(req.params.id, 10) } });
+    const repo = get_connection().getRepository(Report);
+    const report = await repo.findOne({ where: { id: req.params.id } });
     if (!report) return res.status(404).json({ error: 'Report not found' });
 
-    const content = await storageService.downloadFile(
+    const content = await storage_service.download_file(
       settings.containers.reports,
-      report.storagePath
+      report.storage_path
     );
     res.type('text/html').send(content.toString('utf-8'));
   } catch (err) {
@@ -37,13 +37,13 @@ router.get('/:id/preview', async (req, res, next) => {
 // GET /api/reports/:id/download — Download report file
 router.get('/:id/download', async (req, res, next) => {
   try {
-    const repo = getConnection().getRepository(Report);
-    const report = await repo.findOne({ where: { id: parseInt(req.params.id, 10) } });
+    const repo = get_connection().getRepository(Report);
+    const report = await repo.findOne({ where: { id: req.params.id } });
     if (!report) return res.status(404).json({ error: 'Report not found' });
 
-    const content = await storageService.downloadFile(
+    const content = await storage_service.download_file(
       settings.containers.reports,
-      report.storagePath
+      report.storage_path
     );
 
     res.setHeader('Content-Disposition', `attachment; filename="${report.filename}"`);

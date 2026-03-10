@@ -2,24 +2,24 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeor
 
 @Entity('reports')
 export class Report {
-  @PrimaryGeneratedColumn()
-  id!: number;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
 
   @Column('varchar', { length: 255, unique: true })
   filename!: string;
 
   @Column('varchar', { length: 255, nullable: true })
-  companyName!: string | null;
+  company_name!: string | null;
 
   @Column('varchar', { length: 500 })
-  storagePath!: string;
+  storage_path!: string;
 
   @Column('int', { default: 0 })
-  sizeBytes!: number;
+  size_bytes!: number;
 
   @Column('varchar', { length: 50, default: 'assessment' })
-  reportType!: string;
+  report_type!: string;
 
   @CreateDateColumn()
-  createdAt!: Date;
+  created_at!: Date;
 }

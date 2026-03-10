@@ -3,14 +3,14 @@ import { PromptSet } from './PromptSet';
 
 @Entity('prompts')
 export class Prompt {
-  @PrimaryGeneratedColumn()
-  id!: number;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
 
   @Column('varchar', { length: 100 })
-  promptSet!: string;
+  prompt_set!: string;
 
   @Column('varchar', { length: 255 })
-  promptName!: string;
+  prompt_name!: string;
 
   @Column('simple-json', { nullable: true })
   metadata!: Record<string, any> | null;
@@ -19,9 +19,9 @@ export class Prompt {
   sections!: Record<string, string> | null;
 
   @Column('datetime', { nullable: true })
-  updatedAt!: Date | null;
+  updated_at!: Date | null;
 
   @ManyToOne(() => PromptSet, (set) => set.prompts)
-  @JoinColumn({ name: 'promptSet', referencedColumnName: 'slug' })
-  promptSetEntity!: PromptSet;
+  @JoinColumn({ name: 'prompt_set', referencedColumnName: 'slug' })
+  prompt_set_entity!: PromptSet;
 }

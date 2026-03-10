@@ -2,20 +2,20 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { settings } from './config/settings';
-import { initDatabase } from './config/database';
-import { errorHandler } from './middleware/errorHandler';
-import { spaFallback } from './middleware/spaFallback';
+import { init_database } from './config/database';
+import { error_handler } from './middleware/errorHandler';
+import { spa_fallback } from './middleware/spaFallback';
 import logger from './utils/logging';
 
 // Route imports
-import healthRouter from './routes/health';
-import settingsRouter from './routes/settings';
-import promptSetsRouter from './routes/promptSets';
-import promptsRouter from './routes/prompts';
-import examplesRouter from './routes/examples';
-import reportsRouter from './routes/reports';
-import assessmentRouter from './routes/assessment';
-import pipelineRouter from './routes/pipeline';
+import health_router from './routes/health';
+import settings_router from './routes/settings';
+import prompt_sets_router from './routes/promptSets';
+import prompts_router from './routes/prompts';
+import examples_router from './routes/examples';
+import reports_router from './routes/reports';
+import assessment_router from './routes/assessment';
+import pipeline_router from './routes/pipeline';
 
 const app = express();
 
@@ -25,35 +25,35 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Serve static frontend files in production
-const frontendDistPath = path.resolve(__dirname, '../..', 'frontend', 'dist', 'frontend', 'browser');
-app.use(express.static(frontendDistPath));
+const frontend_dist_path = path.resolve(__dirname, '../..', 'frontend', 'dist', 'frontend', 'browser');
+app.use(express.static(frontend_dist_path));
 
 // API routes
-app.use('/api/health', healthRouter);
-app.use('/api/settings', settingsRouter);
-app.use('/api/prompt-sets', promptSetsRouter);
-app.use('/api/prompts', promptsRouter);
-app.use('/api/examples', examplesRouter);
-app.use('/api/reports', reportsRouter);
-app.use('/api/assessment', assessmentRouter);
-app.use('/api/pipeline', pipelineRouter);
+app.use('/api/health', health_router);
+app.use('/api/settings', settings_router);
+app.use('/api/prompt-sets', prompt_sets_router);
+app.use('/api/prompts', prompts_router);
+app.use('/api/examples', examples_router);
+app.use('/api/reports', reports_router);
+app.use('/api/assessment', assessment_router);
+app.use('/api/pipeline', pipeline_router);
 
 // SPA fallback — must be after API routes
-app.use(spaFallback);
+app.use(spa_fallback);
 
 // Error handler — must be last
-app.use(errorHandler);
+app.use(error_handler);
 
 async function start() {
   try {
-    await initDatabase();
+    await init_database();
     logger.info('Database connected');
   } catch (err) {
     logger.warn(`Database connection failed: ${(err as Error).message}. Starting without DB.`);
   }
 
   app.listen(settings.port, () => {
-    logger.info(`Server running on http://localhost:${settings.port} [${settings.nodeEnv}]`);
+    logger.info(`Server running on http://localhost:${settings.port} [${settings.node_env}]`);
   });
 }
 

@@ -4,44 +4,49 @@ import { settings } from '../config/settings';
 import logger from '../utils/logging';
 
 let ai: any = null;
-let GoogleGenAIClass: any = null;
+let google_gen_ai_class: any = null;
 
-async function loadGenAI(): Promise<void> {
-  if (!GoogleGenAIClass) {
+async function load_gen_ai(): Promise<void> {
+  if (!google_gen_ai_class) {
     const mod = await import('@google/genai');
-    GoogleGenAIClass = mod.GoogleGenAI;
+    google_gen_ai_class = mod.GoogleGenAI;
   }
 }
 
-async function getAI(): Promise<any> {
+async function get_ai(): Promise<any> {
   if (!ai) {
-    if (!settings.googleApiKey) {
+    if (!settings.google_api_key) {
       throw new Error('GOOGLE_API_KEY is not configured');
     }
-    await loadGenAI();
-    ai = new GoogleGenAIClass({ apiKey: settings.googleApiKey });
+    await load_gen_ai();
+    ai = new google_gen_ai_class({ apiKey: settings.google_api_key });
   }
   return ai;
 }
 
 /**
  * Upload a file to Gemini's file API with retries.
- * Returns the file URI for use in generateContent.
+ * Returns the file URI for use in generate_content.
  */
-export async function uploadFile(
-  filePath: string,
-  mimeType?: string
-): Promise<string> {
-  const client = await getAI();
-  const detectedMime = mimeType || detectMimeType(filePath);
-  let lastError: Error | null = null;
+export interface UploadedFile {
+  uri: string;
+  mime_type: string;
+}
 
-  for (let attempt = 1; attempt <= settings.geminiUploadRetries; attempt++) {
+export async function upload_file(
+  file_path: string,
+  mime_type?: string
+): Promise<UploadedFile> {
+  const client = await get_ai();
+  const detected_mime = mime_type || detect_mime_type(file_path);
+  let last_error: Error | null = null;
+
+  for (let attempt = 1; attempt <= settings.gemini_upload_retries; attempt++) {
     try {
-      logger.info(`Uploading ${path.basename(filePath)} to Gemini (attempt ${attempt})`);
+      logger.info(`Uploading ${path.basename(file_path)} to Gemini (attempt ${attempt}, mime: ${detected_mime})`);
       const response = await client.files.upload({
-        file: filePath,
-        config: { mimeType: detectedMime },
+        file: file_path,
+        config: { mimeType: detected_mime },
       });
 
       if (!response.uri) {
@@ -51,53 +56,53 @@ export async function uploadFile(
       // Poll until file is ACTIVE
       const uri = response.uri;
       const name = response.name!;
-      const startTime = Date.now();
-      while (Date.now() - startTime < settings.geminiUploadTimeout) {
-        const fileInfo = await client.files.get({ name });
-        if (fileInfo.state === 'ACTIVE') {
-          logger.info(`File ${path.basename(filePath)} is ACTIVE: ${uri}`);
-          return uri;
+      const start_time = Date.now();
+      while (Date.now() - start_time < settings.gemini_upload_timeout) {
+        const file_info = await client.files.get({ name });
+        if (file_info.state === 'ACTIVE') {
+          logger.info(`File ${path.basename(file_path)} is ACTIVE: ${uri}`);
+          return { uri, mime_type: detected_mime };
         }
-        if (fileInfo.state === 'FAILED') {
-          throw new Error(`File processing failed for ${path.basename(filePath)}`);
+        if (file_info.state === 'FAILED') {
+          throw new Error(`File processing failed for ${path.basename(file_path)}`);
         }
         await sleep(2000);
       }
-      throw new Error(`Timeout waiting for file ${path.basename(filePath)} to become ACTIVE`);
+      throw new Error(`Timeout waiting for file ${path.basename(file_path)} to become ACTIVE`);
     } catch (err) {
-      lastError = err as Error;
-      logger.warn(`Upload attempt ${attempt} failed: ${lastError.message}`);
-      if (attempt < settings.geminiUploadRetries) {
+      last_error = err as Error;
+      logger.warn(`Upload attempt ${attempt} failed: ${last_error.message}`);
+      if (attempt < settings.gemini_upload_retries) {
         await sleep(2000 * attempt);
       }
     }
   }
 
-  throw lastError || new Error('Upload failed after all retries');
+  throw last_error || new Error('Upload failed after all retries');
 }
 
 /**
  * Generate content using Gemini.
  */
-export async function generateContent(
+export async function generate_content(
   prompt: string,
-  fileUris?: string[],
+  files?: UploadedFile[],
   options?: {
     model?: string;
     temperature?: number;
-    maxOutputTokens?: number;
-    systemInstruction?: string;
+    max_output_tokens?: number;
+    system_instruction?: string;
   }
 ): Promise<string> {
-  const client = await getAI();
-  const modelName = options?.model || settings.defaultModel;
+  const client = await get_ai();
+  const model_name = options?.model || settings.default_model;
 
   const parts: any[] = [];
 
-  // Add file references
-  if (fileUris) {
-    for (const uri of fileUris) {
-      parts.push({ fileData: { fileUri: uri, mimeType: 'application/octet-stream' } });
+  // Add file references with correct MIME types
+  if (files) {
+    for (const file of files) {
+      parts.push({ fileData: { fileUri: file.uri, mimeType: file.mime_type } });
     }
   }
 
@@ -106,12 +111,12 @@ export async function generateContent(
 
   const config: any = {};
   if (options?.temperature !== undefined) config.temperature = options.temperature;
-  if (options?.maxOutputTokens) config.maxOutputTokens = options.maxOutputTokens;
-  if (options?.systemInstruction) config.systemInstruction = options.systemInstruction;
+  if (options?.max_output_tokens) config.maxOutputTokens = options.max_output_tokens;
+  if (options?.system_instruction) config.systemInstruction = options.system_instruction;
 
-  logger.info(`Generating content with ${modelName}`);
+  logger.info(`Generating content with ${model_name}`);
   const response = await client.models.generateContent({
-    model: modelName,
+    model: model_name,
     contents: [{ role: 'user', parts }],
     config,
   });
@@ -127,30 +132,30 @@ export async function generateContent(
 /**
  * Delete a previously uploaded file from Gemini.
  */
-export async function deleteFile(fileUri: string): Promise<void> {
+export async function delete_file(file_uri: string): Promise<void> {
   try {
-    const client = await getAI();
+    const client = await get_ai();
     // Extract file name from URI
-    const match = fileUri.match(/files\/(.+)/);
+    const match = file_uri.match(/files\/(.+)/);
     if (match) {
       await client.files.delete({ name: `files/${match[1]}` });
-      logger.debug(`Deleted Gemini file: ${fileUri}`);
+      logger.debug(`Deleted Gemini file: ${file_uri}`);
     }
   } catch (err) {
-    logger.warn(`Failed to delete Gemini file ${fileUri}: ${(err as Error).message}`);
+    logger.warn(`Failed to delete Gemini file ${file_uri}: ${(err as Error).message}`);
   }
 }
 
 /**
  * Cleanup multiple uploaded files.
  */
-export async function cleanupFiles(fileUris: string[]): Promise<void> {
-  await Promise.allSettled(fileUris.map((uri) => deleteFile(uri)));
+export async function cleanup_files(file_uris: string[]): Promise<void> {
+  await Promise.allSettled(file_uris.map((uri) => delete_file(uri)));
 }
 
-function detectMimeType(filePath: string): string {
-  const ext = path.extname(filePath).toLowerCase();
-  const mimeMap: Record<string, string> = {
+function detect_mime_type(file_path: string): string {
+  const ext = path.extname(file_path).toLowerCase();
+  const mime_map: Record<string, string> = {
     '.pdf': 'application/pdf',
     '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     '.xls': 'application/vnd.ms-excel',
@@ -164,7 +169,7 @@ function detectMimeType(filePath: string): string {
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
   };
-  return mimeMap[ext] || 'application/octet-stream';
+  return mime_map[ext] || 'application/octet-stream';
 }
 
 function sleep(ms: number): Promise<void> {

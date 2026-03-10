@@ -2,11 +2,11 @@ import winston from 'winston';
 import { settings } from '../config/settings';
 
 const logger = winston.createLogger({
-  level: settings.nodeEnv === 'development' ? 'debug' : 'info',
+  level: settings.node_env === 'development' ? 'debug' : 'info',
   format: winston.format.combine(
     winston.format.timestamp(),
     winston.format.errors({ stack: true }),
-    settings.nodeEnv === 'development'
+    settings.node_env === 'development'
       ? winston.format.combine(winston.format.colorize(), winston.format.simple())
       : winston.format.json()
   ),

@@ -1,26 +1,29 @@
-import { Entity, PrimaryColumn, Column, CreateDateColumn, OneToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, OneToMany } from 'typeorm';
 import { Prompt } from './Prompt';
 
 @Entity('prompt_sets')
 export class PromptSet {
-  @PrimaryColumn('varchar', { length: 100 })
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column('varchar', { length: 100, unique: true })
   slug!: string;
 
   @Column('varchar', { length: 255 })
-  displayName!: string;
+  display_name!: string;
 
   @Column('nvarchar', { length: 'MAX', nullable: true })
   description!: string | null;
 
   @Column('bit', { default: false })
-  isDefault!: boolean;
+  is_default!: boolean;
 
   @Column('varchar', { length: 100, nullable: true })
-  clonedFrom!: string | null;
+  cloned_from!: string | null;
 
   @CreateDateColumn()
-  createdAt!: Date;
+  created_at!: Date;
 
-  @OneToMany(() => Prompt, (prompt) => prompt.promptSetEntity)
+  @OneToMany(() => Prompt, (prompt) => prompt.prompt_set_entity)
   prompts!: Prompt[];
 }
