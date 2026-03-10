@@ -1,10 +1,10 @@
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { get_connection } from '../config/database';
-import { Assessment } from '../entities/Assessment';
-import { Report } from '../entities/Report';
-import { ReportSection, parse_report_html, reassemble_report, approve_all_sections } from '../core/reportSections';
-import { generate_report, GenerateReportOptions } from '../core/reportGenerator';
+import { Assessment, AssessmentSection, AssessmentSectionVersion } from '../entities/assessment';
+import { Report } from '../entities/report';
+import { ReportSection, parse_report_html } from '../core/reportSections';
+import { generate_report } from '../core/reportGenerator';
 import { parse_document } from '../core/parser';
 import { prompt_service } from './promptService';
 import { storage_service } from './storageService';
@@ -12,16 +12,23 @@ import { create_log_queue, push_log, destroy_log_queue } from './logManager';
 import { settings } from '../config/settings';
 import logger from '../utils/logging';
 
-// In-memory state for active assessments
+// In-memory cache for active assessments
+interface CachedSection {
+  id: string;
+  sort_order: number;
+  title: string;
+  content: string;
+  original_content: string;
+  section_status_id: number;
+  active_version_id: string | null;
+}
+
 const active_assessments = new Map<string, {
-  phase: string;
-  head_html: string;
-  sections: ReportSection[];
-  pending_ai_proposals: Record<number, string>;
-  chat_histories: Record<number, any[]>;
+  status_id: number;
+  sections: CachedSection[];
+  pending_ai_proposals: Record<string, string>; // keyed by section UUID
   model_choice: string;
   report_name: string;
-  company_name: string;
   prompt_set: string;
   input_files: string[];
 }>();
@@ -34,7 +41,6 @@ export class AssessmentService {
     ratio_file: Express.Multer.File,
     pdf_files: Express.Multer.File[],
     config: {
-      company_name: string;
       report_name: string;
       model_choice?: string;
       prompt_set?: string;
@@ -46,14 +52,11 @@ export class AssessmentService {
 
     // Initialize in-memory state
     active_assessments.set(id, {
-      phase: 'generating',
-      head_html: '',
+      status_id: 1, // Created
       sections: [],
       pending_ai_proposals: {},
-      chat_histories: {},
       model_choice: config.model_choice || settings.default_model,
-      report_name: config.report_name || config.company_name,
-      company_name: config.company_name,
+      report_name: config.report_name || 'Untitled',
       prompt_set: config.prompt_set || '',
       input_files: [],
     });
@@ -67,11 +70,11 @@ export class AssessmentService {
       await repo.save(
         repo.create({
           id,
-          phase: 'generating',
+          status_id: 1,
           model_choice: config.model_choice || settings.default_model,
-          company_name: config.company_name,
           report_name: config.report_name,
           prompt_set: config.prompt_set || '',
+          created_by: 'lehongcharles@gmail.com',
         })
       );
     } catch (err) {
@@ -83,7 +86,9 @@ export class AssessmentService {
       logger.error(`Generation failed for ${id}: ${err.message}`);
       push_log(task_id, 'error', err.message);
       const state = active_assessments.get(id);
-      if (state) state.phase = 'error';
+      if (state) state.status_id = 3; // Failed
+      // Update DB status to Failed
+      get_connection().getRepository(Assessment).update(id, { status_id: 3 }).catch(() => {});
     });
 
     return id;
@@ -97,6 +102,7 @@ export class AssessmentService {
     config: any
   ): Promise<void> {
     const state = active_assessments.get(id)!;
+    const generation_start = Date.now();
 
     try {
       // Upload input files to Azure Storage
@@ -122,6 +128,7 @@ export class AssessmentService {
       }
 
       state.input_files = input_files;
+      state.status_id = 2; // In-progress
 
       // Download files to temp for processing
       const temp_paths: string[] = [];
@@ -179,7 +186,7 @@ export class AssessmentService {
       }
 
       // Generate report
-      const report_html = await generate_report({
+      const gen_result = await generate_report({
         task_id,
         financial_data_paths: processed_paths,
         instructions,
@@ -187,27 +194,78 @@ export class AssessmentService {
         model: state.model_choice,
       });
 
+      const generation_time_ms = Date.now() - generation_start;
+
       // Parse into sections
-      const { head_html, sections } = parse_report_html(report_html);
-      state.head_html = head_html;
-      state.sections = sections;
-      state.phase = 'review';
+      const { sections: parsed_sections } = parse_report_html(gen_result.html);
+
+      // Save sections to DB and create initial versions
+      const conn = get_connection();
+      const section_repo = conn.getRepository(AssessmentSection);
+      const version_repo = conn.getRepository(AssessmentSectionVersion);
+      const cached_sections: CachedSection[] = [];
+
+      for (const parsed of parsed_sections) {
+        const section_id = uuidv4();
+        const version_id = uuidv4();
+
+        // Create initial version
+        await version_repo.save(
+          version_repo.create({
+            id: version_id,
+            section_id,
+            title: parsed.title,
+            content: parsed.html,
+            version_type_id: 1, // Initial
+          })
+        );
+
+        // Create section with active_version_id pointing to initial version
+        await section_repo.save(
+          section_repo.create({
+            id: section_id,
+            assessment_id: id,
+            sort_order: parsed.index,
+            title: parsed.title,
+            content: parsed.html,
+            original_content: parsed.html,
+            section_status_id: 1, // Pending
+            active_version_id: version_id,
+          })
+        );
+
+        cached_sections.push({
+          id: section_id,
+          sort_order: parsed.index,
+          title: parsed.title,
+          content: parsed.html,
+          original_content: parsed.html,
+          section_status_id: 1,
+          active_version_id: version_id,
+        });
+      }
+
+      state.sections = cached_sections;
+      state.status_id = 2; // In-progress (review phase)
 
       // Update DB
       try {
-        const repo = get_connection().getRepository(Assessment);
+        const repo = conn.getRepository(Assessment);
         await repo.update(id, {
-          phase: 'review',
-          head_html,
-          sections: sections as any,
+          status_id: 2,
+          input_files: input_files as any,
           generated_at: new Date(),
+          generation_time_ms,
+          prompt_tokens: gen_result.usage_metadata?.prompt_tokens ?? null,
+          completion_tokens: gen_result.usage_metadata?.completion_tokens ?? null,
+          total_tokens: gen_result.usage_metadata?.total_tokens ?? null,
         });
       } catch (err) {
         logger.warn(`DB update failed: ${(err as Error).message}`);
       }
 
-      push_log(task_id, 'log', `Report generated with ${sections.length} sections`);
-      push_log(task_id, 'complete', JSON.stringify({ sectionCount: sections.length }));
+      push_log(task_id, 'log', `Report generated with ${cached_sections.length} sections`);
+      push_log(task_id, 'complete', JSON.stringify({ sectionCount: cached_sections.length }));
 
       // Cleanup temp files (originals + any generated .md files)
       const all_temp_files = new Set([...temp_paths, ...processed_paths]);
@@ -215,82 +273,189 @@ export class AssessmentService {
         storage_service.cleanup_temp_file(temp_path);
       }
     } catch (err) {
-      state.phase = 'error';
+      state.status_id = 3; // Failed
       throw err;
     }
   }
 
-  get_status(id: string): { phase: string; section_count: number; approved_count: number } | null {
+  get_status(id: string): { status_id: number; status_name: string; section_count: number; approved_count: number } | null {
     const state = active_assessments.get(id);
     if (!state) return null;
 
+    const STATUS_NAMES: Record<number, string> = {
+      1: 'Created',
+      2: 'In-progress',
+      3: 'Failed',
+      4: 'Complete',
+      5: 'Published',
+    };
+
     return {
-      phase: state.phase,
+      status_id: state.status_id,
+      status_name: STATUS_NAMES[state.status_id] || 'Unknown',
       section_count: state.sections.length,
-      approved_count: state.sections.filter((s) => s.status === 'approved').length,
+      approved_count: state.sections.filter((s) => s.section_status_id === 2).length,
     };
   }
 
-  get_sections(id: string): { head_html: string; sections: ReportSection[] } | null {
+  get_sections(id: string): { sections: CachedSection[] } | null {
     const state = active_assessments.get(id);
     if (!state) return null;
-    return { head_html: state.head_html, sections: state.sections };
+    return { sections: state.sections };
   }
 
-  update_section(id: string, index: number, html: string): ReportSection | null {
-    const state = active_assessments.get(id);
-    if (!state || index < 0 || index >= state.sections.length) return null;
-
-    state.sections[index] = { ...state.sections[index], html, status: 'edited' };
-    return state.sections[index];
-  }
-
-  approve_section(id: string, index: number): ReportSection | null {
-    const state = active_assessments.get(id);
-    if (!state || index < 0 || index >= state.sections.length) return null;
-
-    state.sections[index] = { ...state.sections[index], status: 'approved' };
-    return state.sections[index];
-  }
-
-  reset_section(id: string, index: number): ReportSection | null {
-    const state = active_assessments.get(id);
-    if (!state || index < 0 || index >= state.sections.length) return null;
-
-    const section = state.sections[index];
-    state.sections[index] = { ...section, html: section.original_html, status: 'pending' };
-    return state.sections[index];
-  }
-
-  set_ai_proposal(id: string, index: number, proposed_html: string): void {
-    const state = active_assessments.get(id);
-    if (state) {
-      state.pending_ai_proposals[index] = proposed_html;
-    }
-  }
-
-  get_ai_proposal(id: string, index: number): string | null {
-    const state = active_assessments.get(id);
-    return state?.pending_ai_proposals[index] ?? null;
-  }
-
-  accept_ai_proposal(id: string, index: number): ReportSection | null {
+  async update_section(id: string, section_id: string, content: string): Promise<CachedSection | null> {
     const state = active_assessments.get(id);
     if (!state) return null;
 
-    const proposed = state.pending_ai_proposals[index];
+    const section = state.sections.find(s => s.id === section_id);
+    if (!section) return null;
+
+    // Create Edit version
+    const conn = get_connection();
+    const version_repo = conn.getRepository(AssessmentSectionVersion);
+    const version_id = uuidv4();
+
+    await version_repo.save(
+      version_repo.create({
+        id: version_id,
+        section_id,
+        title: section.title,
+        content,
+        version_type_id: 2, // Edit
+      })
+    );
+
+    // Update section
+    section.content = content;
+    section.section_status_id = 3; // Edited
+    section.active_version_id = version_id;
+
+    await conn.getRepository(AssessmentSection).update(section_id, {
+      content,
+      section_status_id: 3,
+      active_version_id: version_id,
+    });
+
+    return section;
+  }
+
+  async approve_section(id: string, section_id: string): Promise<CachedSection | null> {
+    const state = active_assessments.get(id);
+    if (!state) return null;
+
+    const section = state.sections.find(s => s.id === section_id);
+    if (!section) return null;
+
+    section.section_status_id = 2; // Approved
+
+    await get_connection().getRepository(AssessmentSection).update(section_id, {
+      section_status_id: 2,
+    });
+
+    return section;
+  }
+
+  async reset_section(id: string, section_id: string): Promise<CachedSection | null> {
+    const state = active_assessments.get(id);
+    if (!state) return null;
+
+    const section = state.sections.find(s => s.id === section_id);
+    if (!section) return null;
+
+    // Find the Initial version
+    const conn = get_connection();
+    const initial_version = await conn.getRepository(AssessmentSectionVersion).findOne({
+      where: { section_id, version_type_id: 1 },
+    });
+
+    section.content = section.original_content;
+    section.section_status_id = 1; // Pending
+    section.active_version_id = initial_version?.id ?? section.active_version_id;
+
+    await conn.getRepository(AssessmentSection).update(section_id, {
+      content: section.original_content,
+      section_status_id: 1,
+      active_version_id: section.active_version_id,
+    });
+
+    return section;
+  }
+
+  async set_ai_proposal(id: string, section_id: string, proposed_content: string): Promise<string | null> {
+    const state = active_assessments.get(id);
+    if (!state) return null;
+
+    const section = state.sections.find(s => s.id === section_id);
+    if (!section) return null;
+
+    // Create AI Proposal version
+    const conn = get_connection();
+    const version_repo = conn.getRepository(AssessmentSectionVersion);
+    const version_id = uuidv4();
+
+    await version_repo.save(
+      version_repo.create({
+        id: version_id,
+        section_id,
+        title: section.title,
+        content: proposed_content,
+        version_type_id: 3, // AI Proposal
+      })
+    );
+
+    state.pending_ai_proposals[section_id] = proposed_content;
+    return version_id;
+  }
+
+  get_ai_proposal(id: string, section_id: string): string | null {
+    const state = active_assessments.get(id);
+    return state?.pending_ai_proposals[section_id] ?? null;
+  }
+
+  async accept_ai_proposal(id: string, section_id: string): Promise<CachedSection | null> {
+    const state = active_assessments.get(id);
+    if (!state) return null;
+
+    const proposed = state.pending_ai_proposals[section_id];
     if (!proposed) return null;
 
-    state.sections[index] = { ...state.sections[index], html: proposed, status: 'edited' };
-    delete state.pending_ai_proposals[index];
-    return state.sections[index];
+    const section = state.sections.find(s => s.id === section_id);
+    if (!section) return null;
+
+    // Find the latest AI Proposal version for this section
+    const conn = get_connection();
+    const proposal_version = await conn.getRepository(AssessmentSectionVersion).findOne({
+      where: { section_id, version_type_id: 3 },
+      order: { created_at: 'DESC' },
+    });
+
+    section.content = proposed;
+    section.section_status_id = 3; // Edited
+    section.active_version_id = proposal_version?.id ?? section.active_version_id;
+    delete state.pending_ai_proposals[section_id];
+
+    await conn.getRepository(AssessmentSection).update(section_id, {
+      content: proposed,
+      section_status_id: 3,
+      active_version_id: section.active_version_id,
+    });
+
+    return section;
   }
 
-  approve_all(id: string): ReportSection[] | null {
+  async approve_all(id: string): Promise<CachedSection[] | null> {
     const state = active_assessments.get(id);
     if (!state) return null;
 
-    state.sections = approve_all_sections(state.sections);
+    const conn = get_connection();
+    const section_repo = conn.getRepository(AssessmentSection);
+
+    for (const section of state.sections) {
+      section.section_status_id = 2; // Approved
+      await section_repo.update(section.id, { section_status_id: 2 });
+    }
+
     return state.sections;
   }
 
@@ -298,7 +463,11 @@ export class AssessmentService {
     const state = active_assessments.get(id);
     if (!state) throw new Error('Assessment not found');
 
-    const final_html = reassemble_report(state.head_html, state.sections);
+    const final_html = state.sections
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map(s => s.content)
+      .join('\n');
+
     const filename = `${state.report_name || id}.html`;
 
     // Upload to reports storage
@@ -315,7 +484,6 @@ export class AssessmentService {
       await repo.save(
         repo.create({
           filename,
-          company_name: state.company_name,
           storage_path: filename,
           size_bytes: Buffer.byteLength(final_html, 'utf-8'),
           report_type: 'assessment',
@@ -326,14 +494,11 @@ export class AssessmentService {
     }
 
     // Update assessment state
-    state.phase = 'complete';
+    state.status_id = 4; // Complete
     try {
       const repo = get_connection().getRepository(Assessment);
       await repo.update(id, {
-        phase: 'complete',
-        report_filename: filename,
-        sections: state.sections as any,
-        changes: {} as any,
+        status_id: 4,
         finalized_at: new Date(),
       });
     } catch (err) {
@@ -374,19 +539,41 @@ export class AssessmentService {
     if (active_assessments.has(id)) return true;
 
     try {
-      const repo = get_connection().getRepository(Assessment);
-      const assessment = await repo.findOne({ where: { id } });
+      const conn = get_connection();
+      const repo = conn.getRepository(Assessment);
+      const assessment = await repo.findOne({ where: { id }, relations: ['sections'] });
       if (!assessment) return false;
 
+      // Load sections ordered by sort_order
+      const db_sections = (assessment.sections || []).sort((a, b) => a.sort_order - b.sort_order);
+
+      // Check for pending AI proposals (versions with type 3 that aren't active)
+      const pending_ai_proposals: Record<string, string> = {};
+      const version_repo = conn.getRepository(AssessmentSectionVersion);
+      for (const section of db_sections) {
+        const proposal = await version_repo.findOne({
+          where: { section_id: section.id, version_type_id: 3 },
+          order: { created_at: 'DESC' },
+        });
+        if (proposal && proposal.id !== section.active_version_id) {
+          pending_ai_proposals[section.id] = proposal.content;
+        }
+      }
+
       active_assessments.set(id, {
-        phase: assessment.phase,
-        head_html: assessment.head_html || '',
-        sections: assessment.sections || [],
-        pending_ai_proposals: assessment.pending_ai_proposals || {},
-        chat_histories: assessment.chat_histories || {},
+        status_id: assessment.status_id,
+        sections: db_sections.map(s => ({
+          id: s.id,
+          sort_order: s.sort_order,
+          title: s.title,
+          content: s.content,
+          original_content: s.original_content,
+          section_status_id: s.section_status_id,
+          active_version_id: s.active_version_id,
+        })),
+        pending_ai_proposals,
         model_choice: assessment.model_choice || settings.default_model,
         report_name: assessment.report_name || '',
-        company_name: assessment.company_name || '',
         prompt_set: assessment.prompt_set || '',
         input_files: assessment.input_files || [],
       });
@@ -395,6 +582,66 @@ export class AssessmentService {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * List all versions for a section, marking which is active.
+   */
+  async list_section_versions(
+    assessment_id: string,
+    section_id: string
+  ): Promise<{ id: string; title: string; content: string; version_type_id: number; created_at: Date; is_active: boolean }[] | null> {
+    const state = active_assessments.get(assessment_id);
+    if (!state) return null;
+
+    const section = state.sections.find(s => s.id === section_id);
+    if (!section) return null;
+
+    const conn = get_connection();
+    const versions = await conn.getRepository(AssessmentSectionVersion).find({
+      where: { section_id },
+      order: { created_at: 'ASC' },
+    });
+
+    return versions.map(v => ({
+      id: v.id,
+      title: v.title,
+      content: v.content,
+      version_type_id: v.version_type_id,
+      created_at: v.created_at,
+      is_active: v.id === section.active_version_id,
+    }));
+  }
+
+  /**
+   * Switch to a specific version — update section content + active_version_id.
+   */
+  async set_active_version(
+    assessment_id: string,
+    section_id: string,
+    version_id: string
+  ): Promise<CachedSection | null> {
+    const state = active_assessments.get(assessment_id);
+    if (!state) return null;
+
+    const section = state.sections.find(s => s.id === section_id);
+    if (!section) return null;
+
+    const conn = get_connection();
+    const version = await conn.getRepository(AssessmentSectionVersion).findOne({
+      where: { id: version_id, section_id },
+    });
+    if (!version) return null;
+
+    section.content = version.content;
+    section.active_version_id = version_id;
+
+    await conn.getRepository(AssessmentSection).update(section_id, {
+      content: version.content,
+      active_version_id: version_id,
+    });
+
+    return section;
   }
 }
 

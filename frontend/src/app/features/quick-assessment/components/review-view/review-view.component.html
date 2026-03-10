@@ -21,21 +21,21 @@
   <div class="editor-col">
     @if (selectedSection$ | async; as section) {
       <app-section-editor
-        [html]="section.html"
+        [html]="section.content"
         [title]="section.title"
-        [status]="section.status"
-        (save)="onSave(section.index, $event)"
-        (approve)="onApprove(section.index)"
-        (reset)="onReset(section.index)">
+        [status]="sectionStatusLabel(section.sectionStatusId)"
+        (save)="onSave(section.id, $event)"
+        (approve)="onApprove(section.id)"
+        (reset)="onReset(section.id)">
       </app-section-editor>
 
       <app-ai-update-panel
-        [currentHtml]="section.html"
+        [currentHtml]="section.content"
         [proposedHtml]="(currentAiProposal$ | async)"
         [loading]="aiLoading"
-        (requestUpdate)="onAiUpdate(section.index, $event)"
-        (acceptProposal)="onAcceptAi(section.index)"
-        (rejectProposal)="onRejectAi(section.index)">
+        (requestUpdate)="onAiUpdate(section.id, $event)"
+        (acceptProposal)="onAcceptAi(section.id)"
+        (rejectProposal)="onRejectAi(section.id)">
       </app-ai-update-panel>
     }
   </div>

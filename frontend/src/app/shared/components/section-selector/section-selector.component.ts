@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { ReportSection } from '../../models';
+import { AssessmentSection } from '../../models';
 
 @Component({
   selector: 'app-section-selector',
@@ -13,12 +13,12 @@ import { ReportSection } from '../../models';
   styleUrl: './section-selector.component.scss',
 })
 export class SectionSelectorComponent {
-  @Input() sections: ReportSection[] = [];
+  @Input() sections: AssessmentSection[] = [];
   @Input() selectedIndex = 0;
   @Output() sectionSelected = new EventEmitter<number>();
 
   get approvedCount(): number {
-    return this.sections.filter(s => s.status === 'approved').length;
+    return this.sections.filter(s => s.sectionStatusId === 2).length;
   }
 
   get progress(): number {
@@ -29,18 +29,18 @@ export class SectionSelectorComponent {
     this.sectionSelected.emit(index);
   }
 
-  getStatusIcon(status: string): string {
-    switch (status) {
-      case 'approved': return 'check_circle';
-      case 'edited': return 'edit';
+  getStatusIcon(statusId: number): string {
+    switch (statusId) {
+      case 2: return 'check_circle';
+      case 3: return 'edit';
       default: return 'radio_button_unchecked';
     }
   }
 
-  getStatusClass(status: string): string {
-    switch (status) {
-      case 'approved': return 'icon-green';
-      case 'edited': return 'icon-progress';
+  getStatusClass(statusId: number): string {
+    switch (statusId) {
+      case 2: return 'icon-green';
+      case 3: return 'icon-progress';
       default: return 'icon-grey';
     }
   }

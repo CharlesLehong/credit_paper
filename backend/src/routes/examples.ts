@@ -1,8 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { get_connection } from '../config/database';
-import { Example } from '../entities/Example';
-import { ExampleFile } from '../entities/ExampleFile';
+import { Example, ExampleFile } from '../entities/example';
 import { storage_service } from '../services/storageService';
 import { settings } from '../config/settings';
 

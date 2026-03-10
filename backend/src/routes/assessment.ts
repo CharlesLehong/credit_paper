@@ -27,7 +27,6 @@ router.post(
       }
 
       const config = {
-        company_name: req.body.company_name || req.body.companyName || 'Unknown Company',
         report_name: req.body.report_name || req.body.reportName || '',
         model_choice: req.body.model_choice || req.body.modelChoice,
         prompt_set: req.body.prompt_set || req.body.promptSet,
@@ -72,14 +71,13 @@ router.get('/:id/sections', async (req, res, next) => {
   }
 });
 
-// PUT /api/assessment/:id/sections/:idx — Save manual edit
-router.put('/:id/sections/:idx', async (req, res, next) => {
+// PUT /api/assessment/:id/sections/:sectionId — Save manual edit
+router.put('/:id/sections/:sectionId', async (req, res, next) => {
   try {
-    const index = parseInt(req.params.idx as string, 10);
-    const { html } = req.body;
-    if (!html) return res.status(400).json({ error: 'html is required' });
+    const { content } = req.body;
+    if (!content) return res.status(400).json({ error: 'content is required' });
 
-    const section = assessment_service.update_section(req.params.id, index, html);
+    const section = await assessment_service.update_section(req.params.id, req.params.sectionId, content);
     if (!section) return res.status(404).json({ error: 'Section not found' });
     res.json(section);
   } catch (err) {
@@ -87,11 +85,10 @@ router.put('/:id/sections/:idx', async (req, res, next) => {
   }
 });
 
-// PUT /api/assessment/:id/sections/:idx/approve — Approve section
-router.put('/:id/sections/:idx/approve', async (req, res, next) => {
+// PUT /api/assessment/:id/sections/:sectionId/approve — Approve section
+router.put('/:id/sections/:sectionId/approve', async (req, res, next) => {
   try {
-    const index = parseInt(req.params.idx as string, 10);
-    const section = assessment_service.approve_section(req.params.id, index);
+    const section = await assessment_service.approve_section(req.params.id, req.params.sectionId);
     if (!section) return res.status(404).json({ error: 'Section not found' });
     res.json(section);
   } catch (err) {
@@ -99,11 +96,10 @@ router.put('/:id/sections/:idx/approve', async (req, res, next) => {
   }
 });
 
-// PUT /api/assessment/:id/sections/:idx/reset — Reset section
-router.put('/:id/sections/:idx/reset', async (req, res, next) => {
+// PUT /api/assessment/:id/sections/:sectionId/reset — Reset section
+router.put('/:id/sections/:sectionId/reset', async (req, res, next) => {
   try {
-    const index = parseInt(req.params.idx as string, 10);
-    const section = assessment_service.reset_section(req.params.id, index);
+    const section = await assessment_service.reset_section(req.params.id, req.params.sectionId);
     if (!section) return res.status(404).json({ error: 'Section not found' });
     res.json(section);
   } catch (err) {
@@ -111,30 +107,29 @@ router.put('/:id/sections/:idx/reset', async (req, res, next) => {
   }
 });
 
-// POST /api/assessment/:id/sections/:idx/ai-update — Request AI update for section
+// POST /api/assessment/:id/sections/:sectionId/ai-update — Request AI update for section
 router.post(
-  '/:id/sections/:idx/ai-update',
+  '/:id/sections/:sectionId/ai-update',
   upload.array('evidence_files', 10),
   async (req, res, next) => {
     try {
       const id = req.params.id as string;
-      const index = parseInt(req.params.idx as string, 10);
+      const section_id = req.params.sectionId as string;
       const { instruction } = req.body;
       const evidence_files = (req.files as Express.Multer.File[]) || [];
 
       if (!instruction) return res.status(400).json({ error: 'instruction is required' });
 
-      const sections = assessment_service.get_sections(id);
-      if (!sections || index >= sections.sections.length) {
-        return res.status(404).json({ error: 'Section not found' });
-      }
+      const sections_data = assessment_service.get_sections(id);
+      if (!sections_data) return res.status(404).json({ error: 'Assessment not found' });
 
-      const current_section = sections.sections[index];
+      const current_section = sections_data.sections.find(s => s.id === section_id);
+      if (!current_section) return res.status(404).json({ error: 'Section not found' });
 
       // Build AI update prompt
-      let prompt = `You are editing a section of a financial assessment report. Here is the current section HTML:\n\n${current_section.html}\n\n`;
+      let prompt = `You are editing a section of a financial assessment report. Here is the current section content:\n\n${current_section.content}\n\n`;
       prompt += `User instruction: ${instruction}\n\n`;
-      prompt += 'Return the updated section HTML. Only return the HTML content, no markdown fences.';
+      prompt += 'Return the updated section content. Only return the content, no markdown fences.';
 
       // Upload evidence files if any
       const uploaded_files: gemini_client.UploadedFile[] = [];
@@ -154,7 +149,7 @@ router.post(
         }
       }
 
-      const updated_html = await gemini_client.generate_content(prompt, uploaded_files.length > 0 ? uploaded_files : undefined, {
+      const result = await gemini_client.generate_content(prompt, uploaded_files.length > 0 ? uploaded_files : undefined, {
         temperature: 0.2,
         max_output_tokens: 16384,
       });
@@ -165,21 +160,20 @@ router.post(
       }
 
       // Store as proposal
-      const clean_html = updated_html.replace(/```html\s*/g, '').replace(/```\s*/g, '').trim();
-      assessment_service.set_ai_proposal(id, index, clean_html);
+      const clean_content = result.text.replace(/```html\s*/g, '').replace(/```\s*/g, '').trim();
+      const version_id = await assessment_service.set_ai_proposal(id, section_id, clean_content);
 
-      res.json({ proposedHtml: clean_html });
+      res.json({ proposedContent: clean_content, versionId: version_id });
     } catch (err) {
       next(err);
     }
   }
 );
 
-// PUT /api/assessment/:id/sections/:idx/accept-ai — Accept AI proposal
-router.put('/:id/sections/:idx/accept-ai', async (req, res, next) => {
+// PUT /api/assessment/:id/sections/:sectionId/accept-ai — Accept AI proposal
+router.put('/:id/sections/:sectionId/accept-ai', async (req, res, next) => {
   try {
-    const index = parseInt(req.params.idx as string, 10);
-    const section = assessment_service.accept_ai_proposal(req.params.id, index);
+    const section = await assessment_service.accept_ai_proposal(req.params.id, req.params.sectionId);
     if (!section) return res.status(404).json({ error: 'No AI proposal found' });
     res.json(section);
   } catch (err) {
@@ -190,9 +184,37 @@ router.put('/:id/sections/:idx/accept-ai', async (req, res, next) => {
 // PUT /api/assessment/:id/approve-all — Approve all sections
 router.put('/:id/approve-all', async (req, res, next) => {
   try {
-    const sections = assessment_service.approve_all(req.params.id);
+    const sections = await assessment_service.approve_all(req.params.id);
     if (!sections) return res.status(404).json({ error: 'Assessment not found' });
     res.json({ sections });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/assessment/:id/sections/:sectionId/versions — List versions for a section
+router.get('/:id/sections/:sectionId/versions', async (req, res, next) => {
+  try {
+    await assessment_service.resume_assessment(req.params.id);
+    const versions = await assessment_service.list_section_versions(req.params.id, req.params.sectionId);
+    if (!versions) return res.status(404).json({ error: 'Section not found' });
+    res.json({ versions });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/assessment/:id/sections/:sectionId/versions/:versionId/activate — Switch active version
+router.put('/:id/sections/:sectionId/versions/:versionId/activate', async (req, res, next) => {
+  try {
+    await assessment_service.resume_assessment(req.params.id);
+    const section = await assessment_service.set_active_version(
+      req.params.id,
+      req.params.sectionId,
+      req.params.versionId
+    );
+    if (!section) return res.status(404).json({ error: 'Version not found' });
+    res.json(section);
   } catch (err) {
     next(err);
   }

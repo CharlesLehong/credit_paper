@@ -3,10 +3,9 @@ import { AssessmentState } from './assessment.state';
 
 export const selectAssessmentState = createFeatureSelector<AssessmentState>('assessment');
 
-export const selectPhase = createSelector(selectAssessmentState, s => s.phase);
+export const selectStatusId = createSelector(selectAssessmentState, s => s.statusId);
 export const selectAssessmentId = createSelector(selectAssessmentState, s => s.assessmentId);
 export const selectSections = createSelector(selectAssessmentState, s => s.sections);
-export const selectHeadHtml = createSelector(selectAssessmentState, s => s.headHtml);
 export const selectSelectedSectionIndex = createSelector(selectAssessmentState, s => s.selectedSectionIndex);
 export const selectSelectedSection = createSelector(
   selectSections,
@@ -16,8 +15,8 @@ export const selectSelectedSection = createSelector(
 export const selectPendingAiProposals = createSelector(selectAssessmentState, s => s.pendingAiProposals);
 export const selectCurrentAiProposal = createSelector(
   selectPendingAiProposals,
-  selectSelectedSectionIndex,
-  (proposals, index) => proposals[index] || null
+  selectSelectedSection,
+  (proposals, section) => section ? (proposals[section.id] || null) : null
 );
 export const selectLoading = createSelector(selectAssessmentState, s => s.loading);
 export const selectError = createSelector(selectAssessmentState, s => s.error);
@@ -25,7 +24,7 @@ export const selectModelChoice = createSelector(selectAssessmentState, s => s.mo
 export const selectPromptSet = createSelector(selectAssessmentState, s => s.promptSet);
 export const selectApprovedCount = createSelector(
   selectSections,
-  sections => sections.filter(s => s.status === 'approved').length
+  sections => sections.filter(s => s.sectionStatusId === 2).length
 );
 export const selectAllApproved = createSelector(
   selectSections,

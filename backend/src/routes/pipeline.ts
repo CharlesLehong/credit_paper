@@ -87,13 +87,14 @@ router.post(
               instructions = { metadata: {}, sections: { default: 'Generate a financial condition assessment report.' } };
             }
 
-            report_html = await generate_report({
+            const gen_result = await generate_report({
               task_id,
               financial_data_paths: [],
               instructions,
               business_description: business_desc,
               model: req.body.model,
             });
+            report_html = gen_result.html;
           }
 
           // Stage 4: Audit

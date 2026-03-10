@@ -27,7 +27,7 @@ export class AssessmentEffects {
       ofType(actions.loadSections),
       switchMap(({ id }) =>
         this.api.getAssessmentSections(id).pipe(
-          map(({ headHtml, sections }) => actions.loadSectionsSuccess({ headHtml, sections })),
+          map(({ sections }) => actions.loadSectionsSuccess({ sections })),
           catchError(err => of(actions.setError({ error: err.message || 'Failed to load sections' })))
         )
       )

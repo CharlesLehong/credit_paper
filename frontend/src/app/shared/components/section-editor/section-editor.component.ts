@@ -14,7 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 export class SectionEditorComponent implements OnChanges {
   @Input() html = '';
   @Input() title = '';
-  @Input() status: 'pending' | 'approved' | 'edited' = 'pending';
+  @Input() status = 'pending';
   @Output() htmlChange = new EventEmitter<string>();
   @Output() save = new EventEmitter<string>();
   @Output() approve = new EventEmitter<void>();

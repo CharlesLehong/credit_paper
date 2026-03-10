@@ -23,7 +23,7 @@ export async function compare_reports(
 
   const prompt = build_comparison_prompt(human_report, llm_report);
 
-  const response = await gemini_client.generate_content(prompt, undefined, {
+  const result = await gemini_client.generate_content(prompt, undefined, {
     model,
     temperature: 0.2,
     max_output_tokens: 32768,
@@ -32,7 +32,7 @@ export async function compare_reports(
   push_log(task_id, 'log', 'Comparison complete');
   push_log(task_id, 'stage', JSON.stringify({ stage: 'compare', status: 'complete' }));
 
-  const html_report = extract_html(response);
+  const html_report = extract_html(result.text);
 
   return {
     html_report,

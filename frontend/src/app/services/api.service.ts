@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  Assessment, AssessmentStatus, ReportSection,
+  Assessment, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
   PromptSet, Prompt, PromptVersion,
   Example, Report,
   KeysConfig, ModelsConfig,
@@ -26,32 +26,40 @@ export class ApiService {
     return this.http.get<AssessmentStatus>(`/api/assessment/${id}/status`);
   }
 
-  getAssessmentSections(id: string): Observable<{ headHtml: string; sections: ReportSection[] }> {
-    return this.http.get<{ headHtml: string; sections: ReportSection[] }>(`/api/assessment/${id}/sections`);
+  getAssessmentSections(id: string): Observable<{ sections: AssessmentSection[] }> {
+    return this.http.get<{ sections: AssessmentSection[] }>(`/api/assessment/${id}/sections`);
   }
 
-  updateSection(id: string, index: number, html: string): Observable<ReportSection> {
-    return this.http.put<ReportSection>(`/api/assessment/${id}/sections/${index}`, { html });
+  updateSection(id: string, sectionId: string, content: string): Observable<AssessmentSection> {
+    return this.http.put<AssessmentSection>(`/api/assessment/${id}/sections/${sectionId}`, { content });
   }
 
-  approveSection(id: string, index: number): Observable<ReportSection> {
-    return this.http.put<ReportSection>(`/api/assessment/${id}/sections/${index}/approve`, {});
+  approveSection(id: string, sectionId: string): Observable<AssessmentSection> {
+    return this.http.put<AssessmentSection>(`/api/assessment/${id}/sections/${sectionId}/approve`, {});
   }
 
-  resetSection(id: string, index: number): Observable<ReportSection> {
-    return this.http.put<ReportSection>(`/api/assessment/${id}/sections/${index}/reset`, {});
+  resetSection(id: string, sectionId: string): Observable<AssessmentSection> {
+    return this.http.put<AssessmentSection>(`/api/assessment/${id}/sections/${sectionId}/reset`, {});
   }
 
-  aiUpdateSection(id: string, index: number, formData: FormData): Observable<{ proposedHtml: string }> {
-    return this.http.post<{ proposedHtml: string }>(`/api/assessment/${id}/sections/${index}/ai-update`, formData);
+  aiUpdateSection(id: string, sectionId: string, formData: FormData): Observable<{ proposedContent: string; versionId: string }> {
+    return this.http.post<{ proposedContent: string; versionId: string }>(`/api/assessment/${id}/sections/${sectionId}/ai-update`, formData);
   }
 
-  acceptAiProposal(id: string, index: number): Observable<ReportSection> {
-    return this.http.put<ReportSection>(`/api/assessment/${id}/sections/${index}/accept-ai`, {});
+  acceptAiProposal(id: string, sectionId: string): Observable<AssessmentSection> {
+    return this.http.put<AssessmentSection>(`/api/assessment/${id}/sections/${sectionId}/accept-ai`, {});
   }
 
-  approveAllSections(id: string): Observable<{ sections: ReportSection[] }> {
-    return this.http.put<{ sections: ReportSection[] }>(`/api/assessment/${id}/approve-all`, {});
+  approveAllSections(id: string): Observable<{ sections: AssessmentSection[] }> {
+    return this.http.put<{ sections: AssessmentSection[] }>(`/api/assessment/${id}/approve-all`, {});
+  }
+
+  getSectionVersions(id: string, sectionId: string): Observable<{ versions: AssessmentSectionVersion[] }> {
+    return this.http.get<{ versions: AssessmentSectionVersion[] }>(`/api/assessment/${id}/sections/${sectionId}/versions`);
+  }
+
+  activateVersion(id: string, sectionId: string, versionId: string): Observable<AssessmentSection> {
+    return this.http.put<AssessmentSection>(`/api/assessment/${id}/sections/${sectionId}/versions/${versionId}/activate`, {});
   }
 
   finalizeAssessment(id: string): Observable<{ filename: string }> {

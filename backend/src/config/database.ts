@@ -1,12 +1,10 @@
 import { createConnection, Connection } from "typeorm";
 import { settings } from "./settings";
-import { Assessment } from "../entities/Assessment";
-import { PromptSet } from "../entities/PromptSet";
-import { Prompt } from "../entities/Prompt";
-import { PromptVersion } from "../entities/PromptVersion";
-import { Example } from "../entities/Example";
-import { ExampleFile } from "../entities/ExampleFile";
-import { Report } from "../entities/Report";
+import { seed_lookup_tables } from "./seed_data";
+import { Assessment, AssessmentStatus, SectionStatus, VersionType, AssessmentSection, AssessmentSectionVersion } from "../entities/assessment";
+import { PromptSet, Prompt, PromptVersion } from "../entities/prompt";
+import { Example, ExampleFile } from "../entities/example";
+import { Report } from "../entities/report";
 
 let connection: Connection | null = null;
 
@@ -22,7 +20,20 @@ export async function init_database(): Promise<Connection> {
         username: settings.mssql.username,
         password: settings.mssql.password,
         database: settings.mssql.database,
-        entities: [Assessment, PromptSet, Prompt, PromptVersion, Example, ExampleFile, Report],
+        entities: [
+            Assessment,
+            AssessmentStatus,
+            SectionStatus,
+            VersionType,
+            AssessmentSection,
+            AssessmentSectionVersion,
+            PromptSet,
+            Prompt,
+            PromptVersion,
+            Example,
+            ExampleFile,
+            Report,
+        ],
         synchronize: settings.node_env === "development",
         logging: settings.node_env === "development",
         options: {
@@ -32,6 +43,8 @@ export async function init_database(): Promise<Connection> {
             trustServerCertificate: true,
         },
     });
+
+    await seed_lookup_tables(connection);
 
     return connection;
 }

@@ -34,7 +34,7 @@ export async function generate_business_description(
   push_log(task_id, 'log', 'Generating business description with Gemini...');
 
   const prompt = build_business_desc_prompt(company_name, scraped_content);
-  const description = await gemini_client.generate_content(prompt, undefined, {
+  const result = await gemini_client.generate_content(prompt, undefined, {
     model,
     temperature: 0.3,
     max_output_tokens: 4096,
@@ -43,7 +43,7 @@ export async function generate_business_description(
   push_log(task_id, 'log', 'Business description generated');
   push_log(task_id, 'stage', JSON.stringify({ stage: 'business_desc', status: 'complete' }));
 
-  return description.trim();
+  return result.text.trim();
 }
 
 async function scrape_with_firecrawl(url: string): Promise<string> {

@@ -5,44 +5,44 @@ import * as actions from './assessment.actions';
 export const assessmentReducer = createReducer(
   initialAssessmentState,
 
-  on(actions.setPhase, (state, { phase }) => ({ ...state, phase })),
+  on(actions.setStatusId, (state, { statusId }) => ({ ...state, statusId })),
   on(actions.setAssessmentId, (state, { id }) => ({ ...state, assessmentId: id })),
 
-  on(actions.setSections, (state, { headHtml, sections }) => ({
-    ...state, headHtml, sections,
+  on(actions.setSections, (state, { sections }) => ({
+    ...state, sections,
   })),
 
   on(actions.selectSection, (state, { index }) => ({
     ...state, selectedSectionIndex: index,
   })),
 
-  on(actions.updateSectionHtml, (state, { index, html }) => ({
+  on(actions.updateSectionContent, (state, { sectionId, content }) => ({
     ...state,
     sections: state.sections.map(s =>
-      s.index === index ? { ...s, html, status: 'edited' as const } : s
+      s.id === sectionId ? { ...s, content, sectionStatusId: 3 } : s
     ),
   })),
 
-  on(actions.updateSectionStatus, (state, { index, status }) => ({
+  on(actions.updateSectionStatus, (state, { sectionId, sectionStatusId }) => ({
     ...state,
     sections: state.sections.map(s =>
-      s.index === index ? { ...s, status } : s
+      s.id === sectionId ? { ...s, sectionStatusId } : s
     ),
   })),
 
   on(actions.approveAllSections, (state) => ({
     ...state,
-    sections: state.sections.map(s => ({ ...s, status: 'approved' as const })),
+    sections: state.sections.map(s => ({ ...s, sectionStatusId: 2 })),
   })),
 
-  on(actions.setAiProposal, (state, { index, html }) => ({
+  on(actions.setAiProposal, (state, { sectionId, content }) => ({
     ...state,
-    pendingAiProposals: { ...state.pendingAiProposals, [index]: html },
+    pendingAiProposals: { ...state.pendingAiProposals, [sectionId]: content },
   })),
 
-  on(actions.clearAiProposal, (state, { index }) => {
+  on(actions.clearAiProposal, (state, { sectionId }) => {
     const proposals = { ...state.pendingAiProposals };
-    delete proposals[index];
+    delete proposals[sectionId];
     return { ...state, pendingAiProposals: proposals };
   }),
 
@@ -54,22 +54,22 @@ export const assessmentReducer = createReducer(
   on(actions.setError, (state, { error }) => ({ ...state, error })),
 
   on(actions.startAssessmentSuccess, (state, { id }) => ({
-    ...state, assessmentId: id, phase: 'generating' as const, loading: false,
+    ...state, assessmentId: id, statusId: 2, loading: false,
   })),
 
-  on(actions.loadSectionsSuccess, (state, { headHtml, sections }) => ({
-    ...state, headHtml, sections, phase: 'review' as const, loading: false,
+  on(actions.loadSectionsSuccess, (state, { sections }) => ({
+    ...state, sections, statusId: 2, loading: false,
   })),
 
   on(actions.finalizeSuccess, (state) => ({
-    ...state, phase: 'complete' as const, loading: false,
+    ...state, statusId: 4, loading: false,
   })),
 
   on(actions.advanceToNextUnapproved, (state) => {
     const nextIdx = state.sections.findIndex(
-      (s, i) => i > state.selectedSectionIndex && s.status !== 'approved'
+      (s, i) => i > state.selectedSectionIndex && s.sectionStatusId !== 2
     );
-    const fallbackIdx = state.sections.findIndex(s => s.status !== 'approved');
+    const fallbackIdx = state.sections.findIndex(s => s.sectionStatusId !== 2);
     return {
       ...state,
       selectedSectionIndex: nextIdx >= 0 ? nextIdx : (fallbackIdx >= 0 ? fallbackIdx : state.selectedSectionIndex),

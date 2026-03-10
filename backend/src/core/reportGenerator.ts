@@ -1,4 +1,5 @@
 import * as gemini_client from './geminiClient';
+import { UsageMetadata } from './geminiClient';
 import { build_report_prompt, PromptData } from './promptBuilder';
 import { push_log } from '../services/logManager';
 import logger from '../utils/logging';
@@ -14,11 +15,16 @@ export interface GenerateReportOptions {
   model?: string;
 }
 
+export interface GenerateReportResult {
+  html: string;
+  usage_metadata: UsageMetadata | null;
+}
+
 /**
  * Generate a full HTML report using Gemini with few-shot examples.
  * Uploads financial data files, constructs prompt, and streams progress via SSE.
  */
-export async function generate_report(options: GenerateReportOptions): Promise<string> {
+export async function generate_report(options: GenerateReportOptions): Promise<GenerateReportResult> {
   const {
     task_id,
     financial_data_paths,
@@ -66,19 +72,19 @@ export async function generate_report(options: GenerateReportOptions): Promise<s
     push_log(task_id, 'stage', JSON.stringify({ stage: 'generate', status: 'running' }));
     push_log(task_id, 'log', 'Generating report with Gemini...');
 
-    const report_html = await gemini_client.generate_content(prompt, uploaded_files, {
+    const result = await gemini_client.generate_content(prompt, uploaded_files, {
       model,
       temperature: 0.3,
       max_output_tokens: 65536,
     });
 
-    push_log(task_id, 'log', `Report generated: ${report_html.length} characters`);
+    push_log(task_id, 'log', `Report generated: ${result.text.length} characters`);
     push_log(task_id, 'stage', JSON.stringify({ stage: 'generate', status: 'complete' }));
 
     // Extract HTML from response (strip markdown code fences if present)
-    const cleaned_html = extract_html(report_html);
+    const cleaned_html = extract_html(result.text);
 
-    return cleaned_html;
+    return { html: cleaned_html, usage_metadata: result.usage_metadata };
   } finally {
     // Always cleanup uploaded files
     if (uploaded_files.length > 0) {

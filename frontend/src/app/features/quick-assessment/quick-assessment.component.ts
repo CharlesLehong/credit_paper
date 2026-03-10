@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { Store } from '@ngrx/store';
 import { Observable } from 'rxjs';
-import { AssessmentPhase, ReportSection } from '../../shared/models';
+import { AssessmentSection } from '../../shared/models';
 import * as assessmentActions from '../../store/assessment/assessment.actions';
 import * as assessmentSelectors from '../../store/assessment/assessment.selectors';
 import { UploadViewComponent } from './components/upload-view/upload-view.component';
@@ -28,12 +28,14 @@ import { CompleteViewComponent } from './components/complete-view/complete-view.
   styleUrl: './quick-assessment.component.scss',
 })
 export class QuickAssessmentComponent implements OnInit {
-  phase$: Observable<AssessmentPhase>;
+  statusId$: Observable<number>;
   assessmentId$: Observable<string | null>;
+  sections$: Observable<AssessmentSection[]>;
 
   constructor(private store: Store) {
-    this.phase$ = this.store.select(assessmentSelectors.selectPhase);
+    this.statusId$ = this.store.select(assessmentSelectors.selectStatusId);
     this.assessmentId$ = this.store.select(assessmentSelectors.selectAssessmentId);
+    this.sections$ = this.store.select(assessmentSelectors.selectSections);
   }
 
   ngOnInit(): void {}

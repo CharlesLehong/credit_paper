@@ -1,20 +1,20 @@
 import { createAction, props } from '@ngrx/store';
-import { AssessmentPhase, ReportSection } from '../../shared/models';
+import { AssessmentSection } from '../../shared/models';
 
-// Phase management
-export const setPhase = createAction('[Assessment] Set Phase', props<{ phase: AssessmentPhase }>());
+// Status management
+export const setStatusId = createAction('[Assessment] Set Status ID', props<{ statusId: number }>());
 export const setAssessmentId = createAction('[Assessment] Set ID', props<{ id: string }>());
 
 // Sections
-export const setSections = createAction('[Assessment] Set Sections', props<{ headHtml: string; sections: ReportSection[] }>());
+export const setSections = createAction('[Assessment] Set Sections', props<{ sections: AssessmentSection[] }>());
 export const selectSection = createAction('[Assessment] Select Section', props<{ index: number }>());
-export const updateSectionHtml = createAction('[Assessment] Update Section HTML', props<{ index: number; html: string }>());
-export const updateSectionStatus = createAction('[Assessment] Update Section Status', props<{ index: number; status: 'pending' | 'approved' | 'edited' }>());
+export const updateSectionContent = createAction('[Assessment] Update Section Content', props<{ sectionId: string; content: string }>());
+export const updateSectionStatus = createAction('[Assessment] Update Section Status', props<{ sectionId: string; sectionStatusId: number }>());
 export const approveAllSections = createAction('[Assessment] Approve All');
 
 // AI proposals
-export const setAiProposal = createAction('[Assessment] Set AI Proposal', props<{ index: number; html: string }>());
-export const clearAiProposal = createAction('[Assessment] Clear AI Proposal', props<{ index: number }>());
+export const setAiProposal = createAction('[Assessment] Set AI Proposal', props<{ sectionId: string; content: string }>());
+export const clearAiProposal = createAction('[Assessment] Clear AI Proposal', props<{ sectionId: string }>());
 
 // Config
 export const setModelChoice = createAction('[Assessment] Set Model', props<{ model: string }>());
@@ -30,7 +30,7 @@ export const setError = createAction('[Assessment] Set Error', props<{ error: st
 export const startAssessment = createAction('[Assessment] Start', props<{ formData: FormData }>());
 export const startAssessmentSuccess = createAction('[Assessment] Start Success', props<{ id: string }>());
 export const loadSections = createAction('[Assessment] Load Sections', props<{ id: string }>());
-export const loadSectionsSuccess = createAction('[Assessment] Load Sections Success', props<{ headHtml: string; sections: ReportSection[] }>());
+export const loadSectionsSuccess = createAction('[Assessment] Load Sections Success', props<{ sections: AssessmentSection[] }>());
 export const finalizeAssessment = createAction('[Assessment] Finalize', props<{ id: string }>());
 export const finalizeSuccess = createAction('[Assessment] Finalize Success', props<{ filename: string }>());
 

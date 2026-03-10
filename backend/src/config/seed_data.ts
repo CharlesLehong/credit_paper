@@ -1,0 +1,45 @@
+import { Connection } from 'typeorm';
+import { AssessmentStatus, SectionStatus, VersionType } from '../entities/assessment';
+import logger from '../utils/logging';
+
+const ASSESSMENT_STATUSES = [
+  { id: 1, name: 'Created' },
+  { id: 2, name: 'In-progress' },
+  { id: 3, name: 'Failed' },
+  { id: 4, name: 'Complete' },
+  { id: 5, name: 'Published' },
+];
+
+const SECTION_STATUSES = [
+  { id: 1, name: 'Pending' },
+  { id: 2, name: 'Approved' },
+  { id: 3, name: 'Edited' },
+];
+
+const VERSION_TYPES = [
+  { id: 1, name: 'Initial' },
+  { id: 2, name: 'Edit' },
+  { id: 3, name: 'AI Proposal' },
+];
+
+async function seed_table(
+  connection: Connection,
+  entity: any,
+  rows: { id: number; name: string }[],
+  table_name: string
+): Promise<void> {
+  const repo = connection.getRepository(entity);
+  for (const row of rows) {
+    const existing = await repo.findOne({ where: { id: row.id } });
+    if (!existing) {
+      await repo.save(repo.create(row));
+    }
+  }
+  logger.info(`Seeded ${table_name}: ${rows.length} rows`);
+}
+
+export async function seed_lookup_tables(connection: Connection): Promise<void> {
+  await seed_table(connection, AssessmentStatus, ASSESSMENT_STATUSES, 'assessment_statuses');
+  await seed_table(connection, SectionStatus, SECTION_STATUSES, 'section_statuses');
+  await seed_table(connection, VersionType, VERSION_TYPES, 'version_types');
+}

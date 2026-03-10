@@ -1,7 +1,5 @@
 import { get_connection } from '../config/database';
-import { PromptSet } from '../entities/PromptSet';
-import { Prompt } from '../entities/Prompt';
-import { PromptVersion } from '../entities/PromptVersion';
+import { PromptSet, Prompt, PromptVersion } from '../entities/prompt';
 import { PromptData } from '../core/promptBuilder';
 import logger from '../utils/logging';
 

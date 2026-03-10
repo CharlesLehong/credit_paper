@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { get_connection } from '../config/database';
-import { Report } from '../entities/Report';
+import { Report } from '../entities/report';
 import { storage_service } from '../services/storageService';
 import { settings } from '../config/settings';
 

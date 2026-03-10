@@ -81,6 +81,17 @@ export async function upload_file(
   throw last_error || new Error('Upload failed after all retries');
 }
 
+export interface UsageMetadata {
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+}
+
+export interface GenerateContentResult {
+  text: string;
+  usage_metadata: UsageMetadata | null;
+}
+
 /**
  * Generate content using Gemini.
  */
@@ -93,7 +104,7 @@ export async function generate_content(
     max_output_tokens?: number;
     system_instruction?: string;
   }
-): Promise<string> {
+): Promise<GenerateContentResult> {
   const client = await get_ai();
   const model_name = options?.model || settings.default_model;
 
@@ -126,7 +137,16 @@ export async function generate_content(
     throw new Error('Gemini returned empty response');
   }
 
-  return text;
+  let usage_metadata: UsageMetadata | null = null;
+  if (response.usageMetadata) {
+    usage_metadata = {
+      prompt_tokens: response.usageMetadata.promptTokenCount ?? 0,
+      completion_tokens: response.usageMetadata.candidatesTokenCount ?? 0,
+      total_tokens: response.usageMetadata.totalTokenCount ?? 0,
+    };
+  }
+
+  return { text, usage_metadata };
 }
 
 /**

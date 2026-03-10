@@ -46,16 +46,16 @@
         <table>
           <thead>
             <tr>
-              <th>Company</th>
-              <th>Phase</th>
+              <th>Report</th>
+              <th>Status</th>
               <th>Date</th>
             </tr>
           </thead>
           <tbody>
             @for (a of recentAssessments; track a.id) {
               <tr class="clickable" routerLink="/quick-assessment" [queryParams]="{id: a.id}">
-                <td>{{ a.companyName || 'Unnamed' }}</td>
-                <td><span class="status-badge" [class]="a.phase">{{ a.phase }}</span></td>
+                <td>{{ a.reportName || 'Unnamed' }}</td>
+                <td><span class="status-badge">{{ a.statusName || 'Unknown' }}</span></td>
                 <td>{{ a.createdAt | dateFormat }}</td>
               </tr>
             }

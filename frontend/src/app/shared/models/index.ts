@@ -1,31 +1,39 @@
 // ── Assessment ──
 export interface Assessment {
   id: string;
-  phase: AssessmentPhase;
+  statusId: number;
+  statusName: string;
   modelChoice: string | null;
-  headHtml: string | null;
-  sections: ReportSection[] | null;
-  pendingAiProposals: Record<number, string> | null;
-  chatHistories: Record<number, ChatMessage[]> | null;
-  reportFilename: string | null;
   reportName: string | null;
-  companyName: string | null;
   promptSet: string | null;
   inputFiles: string[] | null;
-  changes: Record<string, unknown> | null;
+  createdBy: string;
+  generationTimeMs: number | null;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalTokens: number | null;
   createdAt: string;
   generatedAt: string | null;
   finalizedAt: string | null;
 }
 
-export type AssessmentPhase = 'idle' | 'generating' | 'review' | 'complete' | 'error';
-
-export interface ReportSection {
-  index: number;
+export interface AssessmentSection {
+  id: string;
+  sortOrder: number;
   title: string;
-  html: string;
-  status: 'pending' | 'approved' | 'edited';
-  originalHtml: string;
+  content: string;
+  originalContent: string;
+  sectionStatusId: number;
+  activeVersionId: string | null;
+}
+
+export interface AssessmentSectionVersion {
+  id: string;
+  title: string;
+  content: string;
+  versionTypeId: number;
+  createdAt: string;
+  isActive: boolean;
 }
 
 export interface ChatMessage {
@@ -35,13 +43,13 @@ export interface ChatMessage {
 }
 
 export interface AssessmentStatus {
-  phase: AssessmentPhase;
+  statusId: number;
+  statusName: string;
   sectionCount: number;
   approvedCount: number;
 }
 
 export interface StartAssessmentConfig {
-  companyName: string;
   reportName: string;
   modelChoice?: string;
   promptSet?: string;

@@ -5,14 +5,14 @@
   </div>
 
   <mat-nav-list>
-    @for (section of sections; track section.index) {
+    @for (section of sections; track section.id; let i = $index) {
       <a mat-list-item
-         [class.active]="section.index === selectedIndex"
-         (click)="selectSection(section.index)">
+         [class.active]="i === selectedIndex"
+         (click)="selectSection(i)">
         <mat-icon matListItemIcon
                   fontSet="material-symbols-outlined"
-                  [class]="getStatusClass(section.status)">
-          {{ getStatusIcon(section.status) }}
+                  [class]="getStatusClass(section.sectionStatusId)">
+          {{ getStatusIcon(section.sectionStatusId) }}
         </mat-icon>
         <span matListItemTitle>{{ section.title }}</span>
       </a>

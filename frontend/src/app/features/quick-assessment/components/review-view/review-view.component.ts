@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Store } from '@ngrx/store';
 import { Observable } from 'rxjs';
-import { ReportSection } from '../../../../shared/models';
+import { AssessmentSection } from '../../../../shared/models';
 import * as assessmentActions from '../../../../store/assessment/assessment.actions';
 import * as assessmentSelectors from '../../../../store/assessment/assessment.selectors';
 import { ApiService } from '../../../../services/api.service';
@@ -27,12 +27,11 @@ export class ReviewViewComponent implements OnInit {
   @Input() assessmentId = '';
   @Output() finalize = new EventEmitter<string>();
 
-  sections$: Observable<ReportSection[]>;
+  sections$: Observable<AssessmentSection[]>;
   selectedIndex$: Observable<number>;
-  selectedSection$: Observable<ReportSection | null>;
+  selectedSection$: Observable<AssessmentSection | null>;
   currentAiProposal$: Observable<string | null>;
   allApproved$: Observable<boolean>;
-  headHtml$: Observable<string>;
 
   aiLoading = false;
 
@@ -42,7 +41,6 @@ export class ReviewViewComponent implements OnInit {
     this.selectedSection$ = this.store.select(assessmentSelectors.selectSelectedSection);
     this.currentAiProposal$ = this.store.select(assessmentSelectors.selectCurrentAiProposal);
     this.allApproved$ = this.store.select(assessmentSelectors.selectAllApproved);
-    this.headHtml$ = this.store.select(assessmentSelectors.selectHeadHtml);
   }
 
   ngOnInit(): void {}
@@ -51,28 +49,28 @@ export class ReviewViewComponent implements OnInit {
     this.store.dispatch(assessmentActions.selectSection({ index }));
   }
 
-  onSave(index: number, html: string): void {
-    this.api.updateSection(this.assessmentId, index, html).subscribe(section => {
-      this.store.dispatch(assessmentActions.updateSectionHtml({ index, html: section.html }));
-      this.store.dispatch(assessmentActions.updateSectionStatus({ index, status: section.status }));
+  onSave(sectionId: string, content: string): void {
+    this.api.updateSection(this.assessmentId, sectionId, content).subscribe(section => {
+      this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
+      this.store.dispatch(assessmentActions.updateSectionStatus({ sectionId, sectionStatusId: section.sectionStatusId }));
     });
   }
 
-  onApprove(index: number): void {
-    this.api.approveSection(this.assessmentId, index).subscribe(() => {
-      this.store.dispatch(assessmentActions.updateSectionStatus({ index, status: 'approved' }));
+  onApprove(sectionId: string): void {
+    this.api.approveSection(this.assessmentId, sectionId).subscribe(() => {
+      this.store.dispatch(assessmentActions.updateSectionStatus({ sectionId, sectionStatusId: 2 }));
       this.store.dispatch(assessmentActions.advanceToNextUnapproved());
     });
   }
 
-  onReset(index: number): void {
-    this.api.resetSection(this.assessmentId, index).subscribe(section => {
-      this.store.dispatch(assessmentActions.updateSectionHtml({ index, html: section.html }));
-      this.store.dispatch(assessmentActions.updateSectionStatus({ index, status: 'pending' }));
+  onReset(sectionId: string): void {
+    this.api.resetSection(this.assessmentId, sectionId).subscribe(section => {
+      this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
+      this.store.dispatch(assessmentActions.updateSectionStatus({ sectionId, sectionStatusId: 1 }));
     });
   }
 
-  onAiUpdate(index: number, data: { instruction: string; files: File[] }): void {
+  onAiUpdate(sectionId: string, data: { instruction: string; files: File[] }): void {
     const formData = new FormData();
     formData.append('instruction', data.instruction);
     for (const file of data.files) {
@@ -80,24 +78,24 @@ export class ReviewViewComponent implements OnInit {
     }
 
     this.aiLoading = true;
-    this.api.aiUpdateSection(this.assessmentId, index, formData).subscribe({
-      next: ({ proposedHtml }) => {
-        this.store.dispatch(assessmentActions.setAiProposal({ index, html: proposedHtml }));
+    this.api.aiUpdateSection(this.assessmentId, sectionId, formData).subscribe({
+      next: ({ proposedContent }) => {
+        this.store.dispatch(assessmentActions.setAiProposal({ sectionId, content: proposedContent }));
         this.aiLoading = false;
       },
       error: () => { this.aiLoading = false; },
     });
   }
 
-  onAcceptAi(index: number): void {
-    this.api.acceptAiProposal(this.assessmentId, index).subscribe(section => {
-      this.store.dispatch(assessmentActions.updateSectionHtml({ index, html: section.html }));
-      this.store.dispatch(assessmentActions.clearAiProposal({ index }));
+  onAcceptAi(sectionId: string): void {
+    this.api.acceptAiProposal(this.assessmentId, sectionId).subscribe(section => {
+      this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
+      this.store.dispatch(assessmentActions.clearAiProposal({ sectionId }));
     });
   }
 
-  onRejectAi(index: number): void {
-    this.store.dispatch(assessmentActions.clearAiProposal({ index }));
+  onRejectAi(sectionId: string): void {
+    this.store.dispatch(assessmentActions.clearAiProposal({ sectionId }));
   }
 
   approveAll(): void {
@@ -108,5 +106,14 @@ export class ReviewViewComponent implements OnInit {
 
   onFinalize(): void {
     this.finalize.emit(this.assessmentId);
+  }
+
+  sectionStatusLabel(statusId: number): string {
+    switch (statusId) {
+      case 1: return 'pending';
+      case 2: return 'approved';
+      case 3: return 'edited';
+      default: return 'pending';
+    }
   }
 }

@@ -1,12 +1,11 @@
-import { AssessmentPhase, ReportSection } from '../../shared/models';
+import { AssessmentSection } from '../../shared/models';
 
 export interface AssessmentState {
   assessmentId: string | null;
-  phase: AssessmentPhase;
-  headHtml: string;
-  sections: ReportSection[];
+  statusId: number;
+  sections: AssessmentSection[];
   selectedSectionIndex: number;
-  pendingAiProposals: Record<number, string>;
+  pendingAiProposals: Record<string, string>; // keyed by section UUID
   modelChoice: string;
   reportName: string;
   promptSet: string;
@@ -16,8 +15,7 @@ export interface AssessmentState {
 
 export const initialAssessmentState: AssessmentState = {
   assessmentId: null,
-  phase: 'idle',
-  headHtml: '',
+  statusId: 0,
   sections: [],
   selectedSectionIndex: 0,
   pendingAiProposals: {},

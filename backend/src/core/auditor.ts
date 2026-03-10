@@ -32,7 +32,7 @@ export async function audit_report(
 
   const prompt = build_audit_prompt(audit_criteria, report_html, financial_data);
 
-  const response = await gemini_client.generate_content(prompt, undefined, {
+  const result = await gemini_client.generate_content(prompt, undefined, {
     model,
     temperature: 0.2,
     max_output_tokens: 32768,
@@ -46,7 +46,7 @@ export async function audit_report(
     categories: [],
     overall_score: 0,
     summary: 'Audit complete',
-    html_report: extract_html(response),
+    html_report: extract_html(result.text),
   };
 }
 
