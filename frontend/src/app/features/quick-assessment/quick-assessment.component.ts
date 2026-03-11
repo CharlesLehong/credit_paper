@@ -49,7 +49,7 @@ export class QuickAssessmentComponent implements OnInit {
   }
 
   onFinalize(id: string): void {
-    this.store.dispatch(assessmentActions.finalizeAssessment({ id }));
+    this.store.dispatch(assessmentActions.publishAssessment({ id }));
   }
 
   onReset(): void {

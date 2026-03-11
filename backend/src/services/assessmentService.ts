@@ -2,7 +2,6 @@ import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { get_connection } from '../config/database';
 import { Assessment, AssessmentFile, AssessmentSection, AssessmentSectionVersion } from '../entities/assessment';
-import { Report } from '../entities/report';
 import { ReportSection, parse_report_html } from '../core/reportSections';
 import { generate_report } from '../core/reportGenerator';
 import { parse_document } from '../core/parser';
@@ -482,56 +481,49 @@ export class AssessmentService {
     return state.sections;
   }
 
-  async finalize(id: string): Promise<string> {
+  async publish(id: string): Promise<void> {
     const state = active_assessments.get(id);
     if (!state) throw new Error('Assessment not found');
 
-    const final_html = state.sections
+    state.status_id = 5;
+    await get_connection().getRepository(Assessment).update(id, {
+      status_id: 5,
+      finalized_at: new Date(),
+    });
+
+    destroy_log_queue(id);
+  }
+
+  /**
+   * Generate report HTML on-the-fly from assessment sections.
+   */
+  async generate_download_html(id: string): Promise<{ html: string; filename: string } | null> {
+    let sections: { sort_order: number; content: string }[];
+
+    const state = active_assessments.get(id);
+    if (state) {
+      sections = state.sections;
+    } else {
+      // Load from DB
+      const conn = get_connection();
+      const db_sections = await conn.getRepository(AssessmentSection).find({
+        where: { assessment_id: id },
+        order: { sort_order: 'ASC' },
+      });
+      if (db_sections.length === 0) return null;
+      sections = db_sections;
+    }
+
+    const assessment = await get_connection().getRepository(Assessment).findOne({ where: { id } });
+    if (!assessment) return null;
+
+    const html = sections
       .sort((a, b) => a.sort_order - b.sort_order)
       .map(s => s.content)
       .join('\n');
 
-    const filename = `${state.report_name || id}.html`;
-
-    // Upload to reports storage
-    await storage_service.upload_file(
-      settings.containers.reports,
-      filename,
-      final_html,
-      'text/html'
-    );
-
-    // Save report record
-    try {
-      const repo = get_connection().getRepository(Report);
-      await repo.save(
-        repo.create({
-          filename,
-          storage_path: filename,
-          size_bytes: Buffer.byteLength(final_html, 'utf-8'),
-          report_type: 'assessment',
-        })
-      );
-    } catch (err) {
-      logger.warn(`DB report save failed: ${(err as Error).message}`);
-    }
-
-    // Update assessment state
-    state.status_id = 4; // Complete
-    try {
-      const repo = get_connection().getRepository(Assessment);
-      await repo.update(id, {
-        status_id: 4,
-        finalized_at: new Date(),
-      });
-    } catch (err) {
-      logger.warn(`DB assessment update failed: ${(err as Error).message}`);
-    }
-
-    // Cleanup
-    destroy_log_queue(id);
-
-    return filename;
+    const filename = `${assessment.report_name || id}.html`;
+    return { html, filename };
   }
 
   async delete_assessment(id: string): Promise<void> {

@@ -30,7 +30,7 @@
 
   .card-main {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: 1fr auto auto auto;
     align-items: center;
     gap: var(--component-gap-md);
   }
@@ -52,24 +52,17 @@
     }
   }
 
-  .card-actions {
-    display: flex;
-    gap: var(--component-gap-sm);
-  }
-
-  &.published .card-header-row {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    align-items: center;
-    gap: var(--component-gap-md);
-  }
-
-  .meta-info {
+  .card-meta {
     display: flex;
     flex-direction: column;
     gap: 4px;
     font-size: var(--smaller-font-size);
     color: var(--cl-off-text-color);
+  }
+
+  .card-actions {
+    display: flex;
+    gap: var(--component-gap-sm);
   }
 }
 

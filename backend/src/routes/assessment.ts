@@ -230,11 +230,26 @@ router.put('/:id/sections/:sectionId/versions/:versionId/activate', async (req, 
   }
 });
 
-// POST /api/assessment/:id/finalize — Finalize and archive
-router.post('/:id/finalize', async (req, res, next) => {
+// POST /api/assessment/:id/publish — Publish assessment
+router.post('/:id/publish', async (req, res, next) => {
   try {
-    const filename = await assessment_service.finalize(req.params.id);
-    res.json({ filename });
+    await assessment_service.publish(req.params.id);
+    res.json({ status: 'published' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/assessment/:id/report/download — Generate and download report from sections
+router.get('/:id/report/download', async (req, res, next) => {
+  try {
+    await assessment_service.resume_assessment(req.params.id);
+    const result = await assessment_service.generate_download_html(req.params.id);
+    if (!result) return res.status(404).json({ error: 'Assessment not found or has no sections' });
+
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.setHeader('Content-Type', 'text/html');
+    res.send(result.html);
   } catch (err) {
     next(err);
   }

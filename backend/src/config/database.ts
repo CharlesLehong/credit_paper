@@ -4,7 +4,6 @@ import { seed_lookup_tables } from "./seed_data";
 import { Assessment, AssessmentFile, AssessmentFileType, AssessmentLog, AssessmentStatus, LogEventType, SectionStatus, VersionType, AssessmentSection, AssessmentSectionVersion } from "../entities/assessment";
 import { PromptSet, Prompt, PromptSection, PromptVersion, PromptVersionSection } from "../entities/prompt";
 import { Example, ExampleFile } from "../entities/example";
-import { Report } from "../entities/report";
 
 let connection: Connection | null = null;
 
@@ -38,7 +37,6 @@ export async function init_database(): Promise<Connection> {
             PromptVersionSection,
             Example,
             ExampleFile,
-            Report,
         ],
         synchronize: settings.node_env === "development",
         logging: settings.node_env === "development",

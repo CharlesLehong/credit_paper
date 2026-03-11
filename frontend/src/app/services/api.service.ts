@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import {
   Assessment, AssessmentLog, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
   PromptSet, Prompt, PromptVersion,
-  Example, Report,
+  Example,
   KeysConfig, ModelsConfig,
 } from '../shared/models';
 
@@ -66,8 +66,12 @@ export class ApiService {
     return this.http.get<AssessmentLog[]>(`/api/assessment/${id}/logs/history`);
   }
 
-  finalizeAssessment(id: string): Observable<{ filename: string }> {
-    return this.http.post<{ filename: string }>(`/api/assessment/${id}/finalize`, {});
+  publishAssessment(id: string): Observable<{ status: string }> {
+    return this.http.post<{ status: string }>(`/api/assessment/${id}/publish`, {});
+  }
+
+  downloadAssessmentReport(id: string): Observable<Blob> {
+    return this.http.get(`/api/assessment/${id}/report/download`, { responseType: 'blob' });
   }
 
   deleteAssessment(id: string): Observable<{ status: string }> {
@@ -162,18 +166,6 @@ export class ApiService {
     return this.http.delete<{ status: string }>(`/api/examples/${id}`);
   }
 
-  // ── Reports ──
-  listReports(): Observable<Report[]> {
-    return this.http.get<Report[]>('/api/reports');
-  }
-
-  previewReport(id: number): Observable<string> {
-    return this.http.get(`/api/reports/${id}/preview`, { responseType: 'text' });
-  }
-
-  downloadReport(id: number): Observable<Blob> {
-    return this.http.get(`/api/reports/${id}/download`, { responseType: 'blob' });
-  }
 
   // ── Settings ──
   getKeys(): Observable<KeysConfig> {

@@ -31,8 +31,8 @@ export const startAssessment = createAction('[Assessment] Start', props<{ formDa
 export const startAssessmentSuccess = createAction('[Assessment] Start Success', props<{ id: string }>());
 export const loadSections = createAction('[Assessment] Load Sections', props<{ id: string }>());
 export const loadSectionsSuccess = createAction('[Assessment] Load Sections Success', props<{ sections: AssessmentSection[] }>());
-export const finalizeAssessment = createAction('[Assessment] Finalize', props<{ id: string }>());
-export const finalizeSuccess = createAction('[Assessment] Finalize Success', props<{ filename: string }>());
+export const publishAssessment = createAction('[Assessment] Publish', props<{ id: string }>());
+export const publishSuccess = createAction('[Assessment] Publish Success');
 
 // Advance to next unapproved section
 export const advanceToNextUnapproved = createAction('[Assessment] Advance To Next Unapproved');

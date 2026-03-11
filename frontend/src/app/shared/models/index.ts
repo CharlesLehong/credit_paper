@@ -143,16 +143,6 @@ export interface ExampleFile {
   storagePath: string;
 }
 
-// ── Reports ──
-export interface Report {
-  id: number;
-  filename: string;
-  companyName: string | null;
-  storagePath: string;
-  sizeBytes: number;
-  reportType: string;
-  createdAt: string;
-}
 
 // ── Settings ──
 export interface KeysConfig {

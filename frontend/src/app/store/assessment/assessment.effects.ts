@@ -34,13 +34,13 @@ export class AssessmentEffects {
     )
   );
 
-  finalizeAssessment$ = createEffect(() =>
+  publishAssessment$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(actions.finalizeAssessment),
+      ofType(actions.publishAssessment),
       switchMap(({ id }) =>
-        this.api.finalizeAssessment(id).pipe(
-          map(({ filename }) => actions.finalizeSuccess({ filename })),
-          catchError(err => of(actions.setError({ error: err.message || 'Failed to finalize' })))
+        this.api.publishAssessment(id).pipe(
+          map(() => actions.publishSuccess()),
+          catchError(err => of(actions.setError({ error: err.message || 'Failed to publish' })))
         )
       )
     )

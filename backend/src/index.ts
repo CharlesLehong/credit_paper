@@ -13,7 +13,6 @@ import settings_router from './routes/settings';
 import prompt_sets_router from './routes/promptSets';
 import prompts_router from './routes/prompts';
 import examples_router from './routes/examples';
-import reports_router from './routes/reports';
 import assessment_router from './routes/assessment';
 import pipeline_router from './routes/pipeline';
 
@@ -34,7 +33,6 @@ app.use('/api/settings', settings_router);
 app.use('/api/prompt-sets', prompt_sets_router);
 app.use('/api/prompts', prompts_router);
 app.use('/api/examples', examples_router);
-app.use('/api/reports', reports_router);
 app.use('/api/assessment', assessment_router);
 app.use('/api/pipeline', pipeline_router);
 

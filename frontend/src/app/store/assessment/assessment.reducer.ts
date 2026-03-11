@@ -61,8 +61,8 @@ export const assessmentReducer = createReducer(
     ...state, sections, statusId: 2, loading: false,
   })),
 
-  on(actions.finalizeSuccess, (state) => ({
-    ...state, statusId: 4, loading: false,
+  on(actions.publishSuccess, (state) => ({
+    ...state, statusId: 5, loading: false,
   })),
 
   on(actions.advanceToNextUnapproved, (state) => {

@@ -1,8 +1,7 @@
 <div class="page-container">
   <div class="page-header">
-    <h1>Credit Paper</h1>
+    <h1 class="section-title">Credit Paper</h1>
     <div class="header-actions">
-      <button class="my-button tertiary-color" routerLink="/reports">REPORT</button>
       <button class="my-button action-color" routerLink="/quick-assessment">NEW CREDIT PAPER</button>
     </div>
   </div>
@@ -20,7 +19,7 @@
             </div>
             <div class="card-status">
               <span class="label">Status</span>
-              <strong>{{ a.statusName }}</strong>
+              <strong>{{ getStatusLabel(a.statusId) }}</strong>
             </div>
             <div class="card-actions">
               <button class="link-button" (click)="viewAssessment(a.id)">
@@ -42,18 +41,26 @@
       <h3 class="section-label published">Published</h3>
       @for (a of published; track a.id) {
         <div class="assessment-card published">
-          <div class="card-header-row">
-            <div>
+          <div class="card-main">
+            <div class="card-info">
               <strong>{{ a.reportName || 'Credit paper' }}</strong>
-              <span class="sub-text">{{ a.reportName }}.pdf</span>
+              <span class="sub-text">{{ a.reportName + '.html' }}</span>
             </div>
-            <div class="meta-info">
+            <div class="card-meta">
               <span>Created on: {{ a.createdAt | date:'yyyy-MM-dd' }}</span>
               <span>Created by: {{ a.createdBy }}</span>
             </div>
-            <button class="link-button action" (click)="viewAssessment(a.id)">
-              <mat-icon fontSet="material-symbols-outlined">download</mat-icon> Download
-            </button>
+            <div class="card-actions">
+              <button class="link-button" (click)="viewAssessment(a.id)">
+                <mat-icon fontSet="material-symbols-outlined">visibility</mat-icon> View
+              </button>
+              <button class="link-button action" (click)="downloadReport(a.id)">
+                <mat-icon fontSet="material-symbols-outlined">download</mat-icon> Download
+              </button>
+              <button class="link-button danger" (click)="deleteAssessment(a.id)">
+                <mat-icon fontSet="material-symbols-outlined">delete</mat-icon> Delete
+              </button>
+            </div>
           </div>
         </div>
       }
