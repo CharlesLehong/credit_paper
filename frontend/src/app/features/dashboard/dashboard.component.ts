@@ -1,40 +1,44 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
+import { Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
 import { ApiService } from '../../services/api.service';
 import { Assessment, Report, PromptSet } from '../../shared/models';
-import { DateFormatPipe } from '../../shared/pipes/date-format.pipe';
+import { Store } from '@ngrx/store';
+import { setAssessmentId } from '../../store/assessment/assessment.actions';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatCardModule, MatIconModule, MatButtonModule, DateFormatPipe],
+  imports: [CommonModule, RouterModule, MatIconModule],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
-  recentAssessments: Assessment[] = [];
-  recentReports: Report[] = [];
-  promptSets: PromptSet[] = [];
+  assessments: Assessment[] = [];
+  inProgress: Assessment[] = [];
+  published: Assessment[] = [];
   stats = { assessments: 0, reports: 0, promptSets: 0 };
 
-  constructor(private api: ApiService) {}
+  constructor(
+    private api: ApiService,
+    private router: Router,
+    private store: Store,
+  ) {}
 
   ngOnInit(): void {
     this.api.listPastAssessments().subscribe({
       next: (a) => {
-        this.recentAssessments = a.slice(0, 5);
+        this.assessments = a;
         this.stats.assessments = a.length;
+        this.inProgress = a.filter((x) => x.statusId === 1 || x.statusId === 2);
+        this.published = a.filter((x) => x.statusId === 4 || x.statusId === 5);
       },
       error: () => {},
     });
 
     this.api.listReports().subscribe({
       next: (r) => {
-        this.recentReports = r.slice(0, 5);
         this.stats.reports = r.length;
       },
       error: () => {},
@@ -42,10 +46,30 @@ export class DashboardComponent implements OnInit {
 
     this.api.listPromptSets().subscribe({
       next: (p) => {
-        this.promptSets = p;
         this.stats.promptSets = p.length;
       },
       error: () => {},
     });
+  }
+
+  viewAssessment(id: string): void {
+    this.store.dispatch(setAssessmentId({ id }));
+    this.router.navigate(['/quick-assessment'], { queryParams: { id } });
+  }
+
+  deleteAssessment(id: string): void {
+    this.api.deleteAssessment(id).subscribe({
+      next: () => {
+        this.assessments = this.assessments.filter((a) => a.id !== id);
+        this.inProgress = this.inProgress.filter((a) => a.id !== id);
+        this.published = this.published.filter((a) => a.id !== id);
+        this.stats.assessments = this.assessments.length;
+      },
+      error: () => {},
+    });
+  }
+
+  downloadReport(id: string): void {
+    this.router.navigate(['/reports'], { queryParams: { assessmentId: id } });
   }
 }

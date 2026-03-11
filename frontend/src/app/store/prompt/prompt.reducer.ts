@@ -18,15 +18,19 @@ export const promptReducer = createReducer(
   })),
 
   on(actions.selectPrompt, (state, { promptName }) => ({
-    ...state, selectedPrompt: promptName, promptData: null, editedSections: [],
+    ...state, selectedPrompt: promptName, promptData: null, editedSections: [], selectedSectionId: null,
   })),
 
-  on(actions.loadPromptDataSuccess, (state, { prompt }) => ({
-    ...state,
-    promptData: prompt,
-    editedSections: prompt.sections ? [...prompt.sections].sort((a, b) => a.sortOrder - b.sortOrder) : [],
-    loading: false,
-  })),
+  on(actions.loadPromptDataSuccess, (state, { prompt }) => {
+    const sorted = prompt.sections ? [...prompt.sections].sort((a, b) => a.sortOrder - b.sortOrder) : [];
+    return {
+      ...state,
+      promptData: prompt,
+      editedSections: sorted,
+      selectedSectionId: sorted.length > 0 ? sorted[0].id : null,
+      loading: false,
+    };
+  }),
 
   on(actions.updateSection, (state, { sectionId, content }) => ({
     ...state,

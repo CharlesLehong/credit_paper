@@ -15,7 +15,7 @@ export const loadPromptDataSuccess = createAction('[Prompt] Load Prompt Data Suc
 export const updateSection = createAction('[Prompt] Update Section', props<{ sectionId: string; content: string }>());
 export const selectSection = createAction('[Prompt] Select Section', props<{ sectionId: string }>());
 
-export const savePrompt = createAction('[Prompt] Save', props<{ promptSetId: string; promptName: string; sections: { title: string; description?: string | null; content: string; sort_order: number }[] }>());
+export const savePrompt = createAction('[Prompt] Save', props<{ promptSetId: string; promptName: string; sections: { title: string; description?: string | null; content: string; sortOrder: number }[] }>());
 export const savePromptSuccess = createAction('[Prompt] Save Success', props<{ prompt: Prompt }>());
 
 export const setError = createAction('[Prompt] Set Error', props<{ error: string | null }>());

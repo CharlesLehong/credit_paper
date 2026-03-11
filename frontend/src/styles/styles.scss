@@ -63,3 +63,11 @@ table {
   gap: var(--component-gap-md);
   padding: var(--component-gap-md);
 }
+
+// Section title
+.section-title {
+  color: var(--cl-action-color);
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 var(--component-gap-ssm);
+}

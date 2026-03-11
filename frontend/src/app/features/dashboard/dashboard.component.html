@@ -1,94 +1,68 @@
 <div class="page-container">
-  <h1>Dashboard</h1>
-
-  <!-- Stats -->
-  <div class="stats-grid">
-    <mat-card class="stat-card hover-card" routerLink="/quick-assessment">
-      <div card-body>
-        <mat-icon fontSet="material-symbols-outlined" class="icon-blue">bolt</mat-icon>
-        <h2>{{ stats.assessments }}</h2>
-        <p>Assessments</p>
-      </div>
-    </mat-card>
-    <mat-card class="stat-card hover-card" routerLink="/reports">
-      <div card-body>
-        <mat-icon fontSet="material-symbols-outlined" class="icon-green">description</mat-icon>
-        <h2>{{ stats.reports }}</h2>
-        <p>Reports</p>
-      </div>
-    </mat-card>
-    <mat-card class="stat-card hover-card" routerLink="/prompt-editor">
-      <div card-body>
-        <mat-icon fontSet="material-symbols-outlined" class="icon-progress">edit_note</mat-icon>
-        <h2>{{ stats.promptSets }}</h2>
-        <p>Prompt Sets</p>
-      </div>
-    </mat-card>
+  <div class="page-header">
+    <h1>Credit Paper</h1>
+    <div class="header-actions">
+      <button class="my-button tertiary-color" routerLink="/reports">REPORT</button>
+      <button class="my-button action-color" routerLink="/quick-assessment">NEW CREDIT PAPER</button>
+    </div>
   </div>
 
-  <!-- Quick Actions -->
-  <div class="actions-row">
-    <button class="my-button action-color" routerLink="/quick-assessment">
-      <mat-icon fontSet="material-symbols-outlined">bolt</mat-icon>
-      New Assessment
-    </button>
-    <button class="my-button tertiary-color" routerLink="/pipeline">
-      <mat-icon fontSet="material-symbols-outlined">conversion_path</mat-icon>
-      Run Pipeline
-    </button>
-  </div>
-
-  <!-- Recent Assessments -->
-  @if (recentAssessments.length > 0) {
-    <mat-card>
-      <div card-header><h3>Recent Assessments</h3></div>
-      <div card-body class="no-pad">
-        <table>
-          <thead>
-            <tr>
-              <th>Report</th>
-              <th>Status</th>
-              <th>Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (a of recentAssessments; track a.id) {
-              <tr class="clickable" routerLink="/quick-assessment" [queryParams]="{id: a.id}">
-                <td>{{ a.reportName || 'Unnamed' }}</td>
-                <td><span class="status-badge">{{ a.statusName || 'Unknown' }}</span></td>
-                <td>{{ a.createdAt | dateFormat }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </mat-card>
+  <!-- In Progress -->
+  @if (inProgress.length > 0) {
+    <div class="section-group">
+      <h3 class="section-label in-progress">In progress</h3>
+      @for (a of inProgress; track a.id) {
+        <div class="assessment-card">
+          <div class="card-main">
+            <div class="card-info">
+              <strong>{{ a.reportName || 'Credit paper' }}</strong>
+              <span class="sub-text">Created on: {{ a.createdAt | date:'yyyy-MM-dd' }}</span>
+            </div>
+            <div class="card-status">
+              <span class="label">Status</span>
+              <strong>{{ a.statusName }}</strong>
+            </div>
+            <div class="card-actions">
+              <button class="link-button" (click)="viewAssessment(a.id)">
+                <mat-icon fontSet="material-symbols-outlined">visibility</mat-icon> View
+              </button>
+              <button class="link-button danger" (click)="deleteAssessment(a.id)">
+                <mat-icon fontSet="material-symbols-outlined">delete</mat-icon> Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
   }
 
-  <!-- Recent Reports -->
-  @if (recentReports.length > 0) {
-    <mat-card>
-      <div card-header><h3>Recent Reports</h3></div>
-      <div card-body class="no-pad">
-        <table>
-          <thead>
-            <tr>
-              <th>Filename</th>
-              <th>Company</th>
-              <th>Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (r of recentReports; track r.id) {
-              <tr class="clickable" routerLink="/reports">
-                <td>{{ r.filename }}</td>
-                <td>{{ r.companyName || '-' }}</td>
-                <td>{{ r.createdAt | dateFormat }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </mat-card>
+  <!-- Published -->
+  @if (published.length > 0) {
+    <div class="section-group">
+      <h3 class="section-label published">Published</h3>
+      @for (a of published; track a.id) {
+        <div class="assessment-card published">
+          <div class="card-header-row">
+            <div>
+              <strong>{{ a.reportName || 'Credit paper' }}</strong>
+              <span class="sub-text">{{ a.reportName }}.pdf</span>
+            </div>
+            <div class="meta-info">
+              <span>Created on: {{ a.createdAt | date:'yyyy-MM-dd' }}</span>
+              <span>Created by: {{ a.createdBy }}</span>
+            </div>
+            <button class="link-button action" (click)="viewAssessment(a.id)">
+              <mat-icon fontSet="material-symbols-outlined">download</mat-icon> Download
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (inProgress.length === 0 && published.length === 0) {
+    <div class="empty-state">
+      <p class="grey-text">No assessments yet. Create a new credit paper to get started.</p>
+    </div>
   }
 </div>

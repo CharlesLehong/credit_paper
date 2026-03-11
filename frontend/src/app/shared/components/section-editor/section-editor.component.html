@@ -1,30 +1,13 @@
 <div class="editor-container">
-  <div class="editor-header">
-    <h3>{{ title }}</h3>
-    <span class="status-badge" [class]="status">{{ status }}</span>
-    <div class="actions">
-      @if (!isEditing) {
-        <button class="my-button tertiary-color" (click)="startEditing()">
-          <mat-icon fontSet="material-symbols-outlined">edit</mat-icon>
-          Edit
-        </button>
-      }
-      @if (isEditing) {
-        <button class="my-button action-color" (click)="saveChanges()">Save</button>
-        <button class="my-button secondary-color" (click)="cancelEdit()">Cancel</button>
-      }
-      @if (status !== 'approved') {
-        <button class="my-button primary-color" (click)="onApprove()">Approve</button>
-      }
-      @if (status !== 'pending') {
-        <button class="my-button quartenary-color" (click)="onReset()">Reset</button>
-      }
-    </div>
-  </div>
+  <h2 class="section-title">{{ title }}</h2>
 
   <div class="editor-body">
     @if (isEditing) {
       <textarea [(ngModel)]="editableHtml" class="html-editor"></textarea>
+      <div class="edit-actions">
+        <button class="my-button action-color" (click)="saveChanges()">SAVE</button>
+        <button class="my-button tertiary-color" (click)="cancelEdit()">CANCEL</button>
+      </div>
     } @else {
       <div class="preview" [innerHTML]="html"></div>
     }

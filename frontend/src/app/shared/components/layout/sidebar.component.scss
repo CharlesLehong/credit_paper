@@ -45,16 +45,23 @@
 .nav-list {
   flex: 1;
   padding-top: var(--component-gap-ssm);
+  --mdc-list-list-item-label-text-color: var(--cl-navbar-text-color);
+  --mdc-list-list-item-hover-label-text-color: var(--cl-navbar-text-color);
+  --mdc-list-list-item-focus-label-text-color: var(--cl-navbar-text-color);
+  --mdc-list-list-item-leading-icon-color: var(--cl-navbar-text-color);
+  --mdc-list-list-item-hover-leading-icon-color: var(--cl-navbar-text-color);
 
   a {
     color: var(--cl-navbar-text-color);
     opacity: 0.8;
     transition: opacity 0.3s ease-in-out;
     border-radius: 0;
+    text-decoration: none;
 
     &:hover {
       opacity: 1;
       background: rgba(255, 255, 255, 0.08);
+      text-decoration: none;
     }
 
     &.active {

@@ -79,7 +79,7 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
         title: s.title,
         description: s.description,
         content: s.content || '',
-        sort_order: s.sortOrder,
+        sortOrder: s.sortOrder,
       })),
     }));
   }

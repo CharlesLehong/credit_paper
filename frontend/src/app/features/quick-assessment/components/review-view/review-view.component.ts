@@ -34,6 +34,7 @@ export class ReviewViewComponent implements OnInit {
   allApproved$: Observable<boolean>;
 
   aiLoading = false;
+  showVersions = false;
 
   constructor(private store: Store, private api: ApiService) {
     this.sections$ = this.store.select(assessmentSelectors.selectSections);
@@ -106,6 +107,14 @@ export class ReviewViewComponent implements OnInit {
 
   onFinalize(): void {
     this.finalize.emit(this.assessmentId);
+  }
+
+  onAiEditMode(sectionId: string): void {
+    // scroll to AI panel or toggle AI mode
+  }
+
+  startEditing(sectionId: string): void {
+    // The section-editor handles this internally already
   }
 
   sectionStatusLabel(statusId: number): string {

@@ -1,21 +1,13 @@
-<div class="selector-container">
-  <div class="progress-header">
-    <span>{{ approvedCount }} / {{ sections.length }} approved</span>
-    <mat-progress-bar mode="determinate" [value]="progress"></mat-progress-bar>
-  </div>
-
-  <mat-nav-list>
-    @for (section of sections; track section.id; let i = $index) {
-      <a mat-list-item
+<div class="section-list">
+  @for (section of sections; track section.id; let i = $index) {
+    <div class="section-item"
          [class.active]="i === selectedIndex"
-         (click)="selectSection(i)">
-        <mat-icon matListItemIcon
-                  fontSet="material-symbols-outlined"
-                  [class]="getStatusClass(section.sectionStatusId)">
-          {{ getStatusIcon(section.sectionStatusId) }}
-        </mat-icon>
-        <span matListItemTitle>{{ section.title }}</span>
-      </a>
-    }
-  </mat-nav-list>
+         [class.approved]="section.sectionStatusId === 2"
+         (click)="sectionSelected.emit(i)">
+      <span class="section-label">{{ section.title }}</span>
+      @if (section.sectionStatusId === 2) {
+        <mat-icon fontSet="material-symbols-outlined" class="check-icon">check_circle</mat-icon>
+      }
+    </div>
+  }
 </div>

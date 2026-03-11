@@ -1,22 +1,57 @@
 .review-layout {
   display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: var(--component-gap-sm);
+  grid-template-columns: 280px 1fr;
+  gap: 0;
+  min-height: calc(100vh - 150px);
+
+  &.show-versions {
+    grid-template-columns: 280px 1fr 280px;
+  }
 }
 
 .selector-col {
-  display: grid;
-  gap: var(--component-gap-ssm);
-  align-content: start;
-}
-
-.bulk-actions {
-  display: grid;
+  border-right: 1px solid var(--cl-primary-border-color);
+  padding: var(--component-gap-sm) 0;
+  display: flex;
+  flex-direction: column;
   gap: var(--component-gap-xsm);
 }
 
 .editor-col {
-  display: grid;
+  padding: var(--component-gap-sm) var(--component-gap-md);
+  display: flex;
+  flex-direction: column;
   gap: var(--component-gap-sm);
-  align-content: start;
+}
+
+.versions-col {
+  border-left: 1px solid var(--cl-primary-border-color);
+  padding: var(--component-gap-sm);
+}
+
+.bulk-actions {
+  padding: var(--component-gap-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--component-gap-xsm);
+  margin-top: auto;
+}
+
+.version-toggle {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bottom-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: var(--component-gap-sm);
+  border-top: 2px solid var(--cl-primary-color);
+  margin-top: auto;
+}
+
+.bottom-actions-left {
+  display: flex;
+  gap: var(--component-gap-ssm);
 }
