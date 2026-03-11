@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, CreateDateColumn } from 'typeorm';
 import { AssessmentStatus } from './AssessmentStatus';
 import { AssessmentSection } from './AssessmentSection';
+import { AssessmentFile } from './AssessmentFile';
 
 @Entity('assessments')
 export class Assessment {
@@ -23,8 +24,8 @@ export class Assessment {
   @Column('varchar', { length: 100, nullable: true })
   prompt_set!: string | null;
 
-  @Column('simple-json', { nullable: true })
-  input_files!: string[] | null;
+  @OneToMany(() => AssessmentFile, (f) => f.assessment)
+  files!: AssessmentFile[];
 
   @Column('varchar', { length: 255, default: 'lehongcharles@gmail.com' })
   created_by!: string;

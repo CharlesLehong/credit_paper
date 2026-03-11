@@ -1,4 +1,6 @@
 export { Assessment } from './Assessment';
+export { AssessmentFile } from './AssessmentFile';
+export { AssessmentFileType } from './AssessmentFileType';
 export { AssessmentLog } from './AssessmentLog';
 export { AssessmentSection } from './AssessmentSection';
 export { AssessmentSectionVersion } from './AssessmentSectionVersion';

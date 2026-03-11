@@ -6,7 +6,7 @@ export interface Assessment {
   modelChoice: string | null;
   reportName: string | null;
   promptSet: string | null;
-  inputFiles: string[] | null;
+  files: AssessmentFile[];
   createdBy: string;
   generationTimeMs: number | null;
   promptTokens: number | null;
@@ -34,6 +34,16 @@ export interface AssessmentSectionVersion {
   versionTypeId: number;
   createdAt: string;
   isActive: boolean;
+}
+
+export interface AssessmentFile {
+  id: string;
+  fileTypeId: number;
+  fileType: { id: number; name: string };
+  filename: string;
+  storagePath: string;
+  sizeBytes: number;
+  createdAt: string;
 }
 
 export interface AssessmentLog {

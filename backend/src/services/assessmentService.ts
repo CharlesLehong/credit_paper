@@ -1,7 +1,7 @@
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { get_connection } from '../config/database';
-import { Assessment, AssessmentSection, AssessmentSectionVersion } from '../entities/assessment';
+import { Assessment, AssessmentFile, AssessmentSection, AssessmentSectionVersion } from '../entities/assessment';
 import { Report } from '../entities/report';
 import { ReportSection, parse_report_html } from '../core/reportSections';
 import { generate_report } from '../core/reportGenerator';
@@ -23,6 +23,14 @@ interface CachedSection {
   active_version_id: string | null;
 }
 
+interface CachedFile {
+  id: string;
+  file_type_id: number;
+  filename: string;
+  storage_path: string;
+  size_bytes: number;
+}
+
 const active_assessments = new Map<string, {
   status_id: number;
   sections: CachedSection[];
@@ -30,7 +38,7 @@ const active_assessments = new Map<string, {
   model_choice: string;
   report_name: string;
   prompt_set: string;
-  input_files: string[];
+  files: CachedFile[];
 }>();
 
 export class AssessmentService {
@@ -58,7 +66,7 @@ export class AssessmentService {
       model_choice: config.model_choice || settings.default_model,
       report_name: config.report_name || 'Untitled',
       prompt_set: config.prompt_set || '',
-      input_files: [],
+      files: [],
     });
 
     // Create log queue for SSE streaming
@@ -105,37 +113,52 @@ export class AssessmentService {
     const generation_start = Date.now();
 
     try {
-      // Upload input files to Azure Storage
+      // Upload input files to Azure Storage and persist as AssessmentFile records
       push_log(task_id, 'log', 'Storing input files...');
-      const input_files: string[] = [];
+      const conn = get_connection();
+      const file_repo = conn.getRepository(AssessmentFile);
+      const cached_files: CachedFile[] = [];
 
-      const ratio_path = `${id}/${ratio_file.originalname}`;
-      await storage_service.upload_file(
-        settings.containers.assessment_files,
-        ratio_path,
-        ratio_file.buffer
-      );
-      input_files.push(ratio_path);
-
-      for (const pdf of pdf_files) {
-        const pdf_path = `${id}/${pdf.originalname}`;
+      // Helper to upload and persist a file
+      const persist_file = async (file: Express.Multer.File, file_type_id: number) => {
+        const storage_path = `${id}/${file.originalname}`;
         await storage_service.upload_file(
           settings.containers.assessment_files,
-          pdf_path,
-          pdf.buffer
+          storage_path,
+          file.buffer
         );
-        input_files.push(pdf_path);
+        const record = await file_repo.save(
+          file_repo.create({
+            assessment_id: id,
+            file_type_id,
+            filename: file.originalname,
+            storage_path,
+            size_bytes: file.size,
+          })
+        );
+        cached_files.push({
+          id: record.id,
+          file_type_id,
+          filename: file.originalname,
+          storage_path,
+          size_bytes: file.size,
+        });
+      };
+
+      await persist_file(ratio_file, 1); // Financial Ratio
+      for (const pdf of pdf_files) {
+        await persist_file(pdf, 2); // Audited Financial Statement
       }
 
-      state.input_files = input_files;
+      state.files = cached_files;
       state.status_id = 2; // In-progress
 
       // Download files to temp for processing
       const temp_paths: string[] = [];
-      for (const storage_path of input_files) {
+      for (const cf of cached_files) {
         const temp_path = await storage_service.download_to_temp_file(
           settings.containers.assessment_files,
-          storage_path
+          cf.storage_path
         );
         temp_paths.push(temp_path);
       }
@@ -200,7 +223,6 @@ export class AssessmentService {
       const { sections: parsed_sections } = parse_report_html(gen_result.html);
 
       // Save sections to DB and create initial versions
-      const conn = get_connection();
       const section_repo = conn.getRepository(AssessmentSection);
       const version_repo = conn.getRepository(AssessmentSectionVersion);
       const cached_sections: CachedSection[] = [];
@@ -250,10 +272,8 @@ export class AssessmentService {
 
       // Update DB
       try {
-        const repo = conn.getRepository(Assessment);
-        await repo.update(id, {
+        await conn.getRepository(Assessment).update(id, {
           status_id: 2,
-          input_files: input_files as any,
           generated_at: new Date(),
           generation_time_ms,
           prompt_tokens: gen_result.usage_metadata?.prompt_tokens ?? null,
@@ -526,7 +546,7 @@ export class AssessmentService {
   async list_past_assessments(): Promise<Assessment[]> {
     try {
       const repo = get_connection().getRepository(Assessment);
-      return repo.find({ order: { created_at: 'DESC' } });
+      return repo.find({ relations: ['files'], order: { created_at: 'DESC' } });
     } catch {
       return [];
     }
@@ -541,7 +561,7 @@ export class AssessmentService {
     try {
       const conn = get_connection();
       const repo = conn.getRepository(Assessment);
-      const assessment = await repo.findOne({ where: { id }, relations: ['sections'] });
+      const assessment = await repo.findOne({ where: { id }, relations: ['sections', 'files'] });
       if (!assessment) return false;
 
       // Load sections ordered by sort_order
@@ -575,7 +595,13 @@ export class AssessmentService {
         model_choice: assessment.model_choice || settings.default_model,
         report_name: assessment.report_name || '',
         prompt_set: assessment.prompt_set || '',
-        input_files: assessment.input_files || [],
+        files: (assessment.files || []).map(f => ({
+          id: f.id,
+          file_type_id: f.file_type_id,
+          filename: f.filename,
+          storage_path: f.storage_path,
+          size_bytes: f.size_bytes,
+        })),
       });
 
       return true;
