@@ -8,10 +8,13 @@
     </app-section-selector>
 
     <div class="bulk-actions">
+      <button class="my-button tertiary-color" style="width:100%; margin-bottom: 8px"
+              (click)="approveAll()">
+        Approve all
+      </button>
       <button class="my-button action-color" style="width:100%"
-              [disabled]="!(allApproved$ | async)"
               (click)="onFinalize()">
-        Finalise report
+        PUBLISH
       </button>
     </div>
   </div>

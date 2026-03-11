@@ -1,13 +1,13 @@
 <mat-card class="complete-card">
   <div card-body>
     <mat-icon fontSet="material-symbols-outlined" class="success-icon">check_circle</mat-icon>
-    <h2>Assessment Complete</h2>
-    <p>Your report has been finalized and saved.</p>
+    <h2>Assessment Published</h2>
+    <p>Your assessment has been published successfully.</p>
 
     <div class="actions">
-      <button class="my-button action-color" routerLink="/reports">
-        <mat-icon fontSet="material-symbols-outlined">description</mat-icon>
-        View Reports
+      <button class="my-button action-color" routerLink="/dashboard">
+        <mat-icon fontSet="material-symbols-outlined">home</mat-icon>
+        Go to Dashboard
       </button>
       <button class="my-button tertiary-color" (click)="reset.emit()">
         <mat-icon fontSet="material-symbols-outlined">add</mat-icon>

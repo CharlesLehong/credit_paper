@@ -29,6 +29,8 @@ export const setError = createAction('[Assessment] Set Error', props<{ error: st
 // Effects triggers
 export const startAssessment = createAction('[Assessment] Start', props<{ formData: FormData }>());
 export const startAssessmentSuccess = createAction('[Assessment] Start Success', props<{ id: string }>());
+export const resumeAssessment = createAction('[Assessment] Resume', props<{ id: string }>());
+export const resumeAssessmentSuccess = createAction('[Assessment] Resume Success', props<{ id: string; statusId: number; sections: AssessmentSection[] }>());
 export const loadSections = createAction('[Assessment] Load Sections', props<{ id: string }>());
 export const loadSectionsSuccess = createAction('[Assessment] Load Sections Success', props<{ sections: AssessmentSection[] }>());
 export const publishAssessment = createAction('[Assessment] Publish', props<{ id: string }>());

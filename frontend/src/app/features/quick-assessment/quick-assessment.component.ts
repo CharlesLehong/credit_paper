@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { Store } from '@ngrx/store';
@@ -32,13 +33,18 @@ export class QuickAssessmentComponent implements OnInit {
   assessmentId$: Observable<string | null>;
   sections$: Observable<AssessmentSection[]>;
 
-  constructor(private store: Store) {
+  constructor(private store: Store, private route: ActivatedRoute) {
     this.statusId$ = this.store.select(assessmentSelectors.selectStatusId);
     this.assessmentId$ = this.store.select(assessmentSelectors.selectAssessmentId);
     this.sections$ = this.store.select(assessmentSelectors.selectSections);
   }
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    const id = this.route.snapshot.queryParamMap.get('id');
+    if (id) {
+      this.store.dispatch(assessmentActions.resumeAssessment({ id }));
+    }
+  }
 
   onStart(formData: FormData): void {
     this.store.dispatch(assessmentActions.startAssessment({ formData }));

@@ -57,6 +57,10 @@ export const assessmentReducer = createReducer(
     ...state, assessmentId: id, statusId: 2, loading: false,
   })),
 
+  on(actions.resumeAssessmentSuccess, (state, { id, statusId, sections }) => ({
+    ...state, assessmentId: id, statusId, sections, loading: false,
+  })),
+
   on(actions.loadSectionsSuccess, (state, { sections }) => ({
     ...state, sections, statusId: 2, loading: false,
   })),

@@ -1,54 +1,40 @@
 <div class="page-container">
-  <h1>Quick Assessment</h1>
+  <h1 class="section-title">Credit Paper Assessment</h1>
 
   @if (statusId$ | async; as statusId) {
-    @switch (statusId) {
-      @case (0) {
-        <app-upload-view (start)="onStart($event)"></app-upload-view>
-      }
-      @case (1) {
-        <app-upload-view (start)="onStart($event)"></app-upload-view>
-      }
-      @case (2) {
-        @if ((assessmentId$ | async); as assessmentId) {
-          @if (sections$ | async; as sections) {
-            @if (sections.length > 0) {
-              <app-review-view
-                [assessmentId]="assessmentId"
-                (finalize)="onFinalize($event)">
-              </app-review-view>
-            } @else {
-              <app-generating-view
-                [assessmentId]="assessmentId"
-                (complete)="onGenerationComplete($event)">
-              </app-generating-view>
-            }
-          } @else {
-            <app-generating-view
-              [assessmentId]="assessmentId"
-              (complete)="onGenerationComplete($event)">
-            </app-generating-view>
-          }
+    @if (statusId === 5) {
+      <!-- Published -->
+      <app-complete-view
+        [assessmentId]="(assessmentId$ | async) || ''"
+        (reset)="onReset()">
+      </app-complete-view>
+    } @else if (statusId === 2 || statusId === 4) {
+      <!-- In-progress or Complete — show review if sections loaded -->
+      @if ((assessmentId$ | async); as assessmentId) {
+        @if ((sections$ | async)?.length) {
+          <app-review-view
+            [assessmentId]="assessmentId"
+            (finalize)="onFinalize($event)">
+          </app-review-view>
+        } @else {
+          <app-generating-view
+            [assessmentId]="assessmentId"
+            (complete)="onGenerationComplete($event)">
+          </app-generating-view>
         }
       }
-      @case (3) {
-        <div class="warning-box">
-          <mat-icon fontSet="material-symbols-outlined" class="icon-red">error</mat-icon>
-          <div>
-            <p>An error occurred during generation.</p>
-            <button class="my-button tertiary-color" (click)="onReset()">Start Over</button>
-          </div>
+    } @else if (statusId === 3) {
+      <!-- Failed -->
+      <div class="warning-box">
+        <mat-icon fontSet="material-symbols-outlined" class="icon-red">error</mat-icon>
+        <div>
+          <p>An error occurred during generation.</p>
+          <button class="my-button tertiary-color" (click)="onReset()">Start Over</button>
         </div>
-      }
-      @case (4) {
-        <app-complete-view
-          [assessmentId]="(assessmentId$ | async) || ''"
-          (reset)="onReset()">
-        </app-complete-view>
-      }
-      @default {
-        <app-upload-view (start)="onStart($event)"></app-upload-view>
-      }
+      </div>
+    } @else {
+      <!-- Status 0 or 1 — Upload -->
+      <app-upload-view (start)="onStart($event)"></app-upload-view>
     }
   } @else {
     <app-upload-view (start)="onStart($event)"></app-upload-view>
