@@ -15,6 +15,7 @@ export class SectionEditorComponent implements OnChanges {
   @Input() html = '';
   @Input() title = '';
   @Input() status = 'pending';
+  @Input() readonly = false;
   @Output() htmlChange = new EventEmitter<string>();
   @Output() save = new EventEmitter<string>();
   @Output() approve = new EventEmitter<void>();
@@ -30,6 +31,7 @@ export class SectionEditorComponent implements OnChanges {
   }
 
   startEditing(): void {
+    if (this.readonly) return;
     this.isEditing = true;
   }
 

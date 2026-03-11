@@ -7,16 +7,18 @@
       (sectionSelected)="onSelectSection($event)">
     </app-section-selector>
 
-    <div class="bulk-actions">
-      <button class="my-button tertiary-color" style="width:100%; margin-bottom: 8px"
-              (click)="approveAll()">
-        Approve all
-      </button>
-      <button class="my-button action-color" style="width:100%"
-              (click)="onFinalize()">
-        PUBLISH
-      </button>
-    </div>
+    @if (!readonly) {
+      <div class="bulk-actions">
+        <button class="my-button tertiary-color" style="width:100%; margin-bottom: 8px"
+                (click)="approveAll()">
+          Approve all
+        </button>
+        <button class="my-button action-color" style="width:100%"
+                (click)="onFinalize()">
+          PUBLISH
+        </button>
+      </div>
+    }
   </div>
 
   <!-- Center: Editor -->
@@ -33,25 +35,28 @@
         [html]="section.content"
         [title]="section.title"
         [status]="sectionStatusLabel(section.sectionStatusId)"
+        [readonly]="readonly"
         (save)="onSave(section.id, $event)"
         (approve)="onApprove(section.id)"
         (reset)="onReset(section.id)">
       </app-section-editor>
 
-      <app-ai-update-panel
-        [currentHtml]="section.content"
-        [proposedHtml]="(currentAiProposal$ | async)"
-        [loading]="aiLoading"
-        (requestUpdate)="onAiUpdate(section.id, $event)"
-        (acceptProposal)="onAcceptAi(section.id)"
-        (rejectProposal)="onRejectAi(section.id)">
-      </app-ai-update-panel>
+      @if (!readonly) {
+        <app-ai-update-panel
+          [currentHtml]="section.content"
+          [proposedHtml]="(currentAiProposal$ | async)"
+          [loading]="aiLoading"
+          (requestUpdate)="onAiUpdate(section.id, $event)"
+          (acceptProposal)="onAcceptAi(section.id)"
+          (rejectProposal)="onRejectAi(section.id)">
+        </app-ai-update-panel>
 
-      <div class="bottom-actions">
-        <div class="bottom-actions-left">
-          <button class="my-button tertiary-color" (click)="onApprove(section.id)">APPROVE THIS SECTION</button>
+        <div class="bottom-actions">
+          <div class="bottom-actions-left">
+            <button class="my-button tertiary-color" (click)="onApprove(section.id)">APPROVE THIS SECTION</button>
+          </div>
         </div>
-      </div>
+      }
     }
   </div>
 
@@ -72,7 +77,7 @@
               </div>
               <div class="version-meta">
                 <span>{{ v.createdAt | date:'MM-dd | HH:mm' }}</span>
-                @if (!v.isActive) {
+                @if (!v.isActive && !readonly) {
                   <button class="restore-button" (click)="restoreVersion(section.id, v.id)">
                     <mat-icon fontSet="material-symbols-outlined">restore</mat-icon> Restore
                   </button>

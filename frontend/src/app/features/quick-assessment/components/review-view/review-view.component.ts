@@ -25,6 +25,7 @@ import { AiUpdatePanelComponent } from '../../../../shared/components/ai-update-
 })
 export class ReviewViewComponent implements OnInit, OnDestroy {
   @Input() assessmentId = '';
+  @Input() readonly = false;
   @Output() finalize = new EventEmitter<string>();
 
   sections$: Observable<AssessmentSection[]>;

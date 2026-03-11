@@ -3,11 +3,21 @@
 
   @if (statusId$ | async; as statusId) {
     @if (statusId === 5) {
-      <!-- Published -->
-      <app-complete-view
-        [assessmentId]="(assessmentId$ | async) || ''"
-        (reset)="onReset()">
-      </app-complete-view>
+      <!-- Published — read-only view -->
+      @if ((assessmentId$ | async); as assessmentId) {
+        @if ((sections$ | async)?.length) {
+          <app-review-view
+            [assessmentId]="assessmentId"
+            [readonly]="true"
+            (finalize)="onFinalize($event)">
+          </app-review-view>
+        } @else {
+          <app-complete-view
+            [assessmentId]="assessmentId"
+            (reset)="onReset()">
+          </app-complete-view>
+        }
+      }
     } @else if (statusId === 2 || statusId === 4) {
       <!-- In-progress or Complete — show review if sections loaded -->
       @if ((assessmentId$ | async); as assessmentId) {
