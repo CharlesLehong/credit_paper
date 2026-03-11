@@ -36,6 +36,16 @@ export interface AssessmentSectionVersion {
   isActive: boolean;
 }
 
+export interface AssessmentLog {
+  id: string;
+  assessmentId: string;
+  eventTypeId: number;
+  eventType: { id: number; name: string };
+  data: string | null;
+  sortOrder: number;
+  createdAt: string;
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;

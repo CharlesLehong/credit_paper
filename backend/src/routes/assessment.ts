@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { assessment_service } from '../services/assessmentService';
-import { stream_sse } from '../services/logManager';
+import { stream_sse, get_assessment_logs } from '../services/logManager';
 import * as gemini_client from '../core/geminiClient';
 import { push_log, create_log_queue } from '../services/logManager';
 import logger from '../utils/logging';
@@ -44,6 +44,16 @@ router.post(
 // GET /api/assessment/:id/logs — SSE log stream
 router.get('/:id/logs', (req, res) => {
   stream_sse(req.params.id, res);
+});
+
+// GET /api/assessment/:id/logs/history — Persisted log history
+router.get('/:id/logs/history', async (req, res, next) => {
+  try {
+    const logs = await get_assessment_logs(req.params.id);
+    res.json(logs);
+  } catch (err) {
+    next(err);
+  }
 });
 
 // GET /api/assessment/:id/status — Assessment status

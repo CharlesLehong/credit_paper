@@ -1,5 +1,5 @@
 import { Connection } from 'typeorm';
-import { AssessmentStatus, SectionStatus, VersionType } from '../entities/assessment';
+import { AssessmentStatus, LogEventType, SectionStatus, VersionType } from '../entities/assessment';
 import logger from '../utils/logging';
 
 const ASSESSMENT_STATUSES = [
@@ -22,6 +22,14 @@ const VERSION_TYPES = [
   { id: 3, name: 'AI Proposal' },
 ];
 
+const LOG_EVENT_TYPES = [
+  { id: 1, name: 'log' },
+  { id: 2, name: 'stage' },
+  { id: 3, name: 'section' },
+  { id: 4, name: 'complete' },
+  { id: 5, name: 'error' },
+];
+
 async function seed_table(
   connection: Connection,
   entity: any,
@@ -40,6 +48,7 @@ async function seed_table(
 
 export async function seed_lookup_tables(connection: Connection): Promise<void> {
   await seed_table(connection, AssessmentStatus, ASSESSMENT_STATUSES, 'assessment_statuses');
+  await seed_table(connection, LogEventType, LOG_EVENT_TYPES, 'log_event_types');
   await seed_table(connection, SectionStatus, SECTION_STATUSES, 'section_statuses');
   await seed_table(connection, VersionType, VERSION_TYPES, 'version_types');
 }

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  Assessment, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
+  Assessment, AssessmentLog, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
   PromptSet, Prompt, PromptVersion,
   Example, Report,
   KeysConfig, ModelsConfig,
@@ -60,6 +60,10 @@ export class ApiService {
 
   activateVersion(id: string, sectionId: string, versionId: string): Observable<AssessmentSection> {
     return this.http.put<AssessmentSection>(`/api/assessment/${id}/sections/${sectionId}/versions/${versionId}/activate`, {});
+  }
+
+  getAssessmentLogs(id: string): Observable<AssessmentLog[]> {
+    return this.http.get<AssessmentLog[]>(`/api/assessment/${id}/logs/history`);
   }
 
   finalizeAssessment(id: string): Observable<{ filename: string }> {
