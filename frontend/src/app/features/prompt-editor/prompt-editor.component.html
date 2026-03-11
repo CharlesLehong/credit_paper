@@ -1,85 +1,151 @@
 <div class="page-container">
-  <h1>Prompt Editor</h1>
+  <div class="page-header">
+    <h1 class="section-title">Credit paper: Prompt editor</h1>
+  </div>
 
-  <div class="editor-layout">
-    <!-- Left: Set + Prompt selector -->
-    <div class="selector-panel">
-      <mat-card>
-        <div card-header><h3>Prompt Sets</h3></div>
-        <div card-body class="no-pad">
-          <mat-nav-list>
-            @for (set of (promptSets$ | async) || []; track set.id) {
-              <a mat-list-item
-                 [class.active]="activeSetId === set.id"
-                 (click)="selectSet(set.id)">
-                <span matListItemTitle>{{ set.name }}</span>
-                @if (set.isDefault) {
-                  <span class="badge complete" matListItemMeta>Default</span>
-                }
-              </a>
-            }
-          </mat-nav-list>
-        </div>
-      </mat-card>
+  @if (error$ | async; as error) {
+    <div class="error-msg strip" (click)="dismissError()">{{ error }}</div>
+  }
 
-      @if (activeSetId) {
-        <mat-card>
-          <div card-header><h3>Prompts</h3></div>
-          <div card-body class="no-pad">
-            <mat-nav-list>
-              @for (prompt of (prompts$ | async) || []; track prompt.id) {
-                <a mat-list-item
-                   [class.active]="selectedPromptName === prompt.promptName"
-                   (click)="selectPrompt(activeSetId, prompt.promptName)">
-                  <span matListItemTitle>{{ prompt.promptName }}</span>
-                </a>
-              }
-            </mat-nav-list>
-          </div>
-        </mat-card>
+  <!-- Selectors row -->
+  <div class="selectors-row">
+    <div class="selector-group">
+      <label class="selector-label">Prompt set</label>
+      <select class="selector-input" [ngModel]="activeSetId" (ngModelChange)="selectSet($event)">
+        <option value="" disabled>Select prompt set</option>
+        @for (set of (promptSets$ | async) || []; track set.id) {
+          <option [value]="set.id">{{ set.name }}{{ set.isDefault ? ' (default)' : '' }}</option>
+        }
+      </select>
+    </div>
+    @if (activeSetId) {
+      <button class="my-button tertiary-color" (click)="showCloneInput = !showCloneInput">
+        <mat-icon fontSet="material-symbols-outlined">content_copy</mat-icon> Clone set
+      </button>
+      <button class="my-button tertiary-color" (click)="showNewSetInput = !showNewSetInput">
+        <mat-icon fontSet="material-symbols-outlined">add</mat-icon> New set
+      </button>
+    } @else {
+      <button class="my-button action-color" (click)="showNewSetInput = !showNewSetInput">
+        <mat-icon fontSet="material-symbols-outlined">add</mat-icon> New set
+      </button>
+    }
+  </div>
+
+  @if (showNewSetInput) {
+    <div class="inline-form">
+      <input type="text" placeholder="New set name" [(ngModel)]="newSetName"
+             (keyup.enter)="createSet()" autofocus>
+      <button class="my-button action-color" (click)="createSet()" [disabled]="!newSetName.trim()">Create</button>
+      <button class="my-button secondary-color" (click)="showNewSetInput = false">Cancel</button>
+    </div>
+  }
+  @if (showCloneInput) {
+    <div class="inline-form">
+      <input type="text" placeholder="Clone name" [(ngModel)]="cloneName"
+             (keyup.enter)="cloneSet(activeSetId)" autofocus>
+      <button class="my-button action-color" (click)="cloneSet(activeSetId)" [disabled]="!cloneName.trim()">Clone</button>
+      <button class="my-button secondary-color" (click)="showCloneInput = false">Cancel</button>
+    </div>
+  }
+
+  @if (activeSetId) {
+    <div class="selectors-row">
+      <div class="selector-group">
+        <label class="selector-label">Select prompt</label>
+        <select class="selector-input" [ngModel]="selectedPromptName"
+                (ngModelChange)="$event && selectPrompt(activeSetId, $event)">
+          <option value="" disabled>Select prompt</option>
+          @for (prompt of (prompts$ | async) || []; track prompt.id) {
+            <option [value]="prompt.promptName">{{ prompt.promptName }}</option>
+          }
+        </select>
+      </div>
+      <button class="my-button tertiary-color" (click)="showNewPromptInput = !showNewPromptInput">
+        <mat-icon fontSet="material-symbols-outlined">add</mat-icon> New prompt
+      </button>
+      @if (selectedPromptName) {
+        <button class="my-button tertiary-color danger-text" (click)="deletePrompt(activeSetId, selectedPromptName)">
+          <mat-icon fontSet="material-symbols-outlined">delete</mat-icon> Delete prompt
+        </button>
       }
     </div>
+    @if (showNewPromptInput) {
+      <div class="inline-form">
+        <input type="text" placeholder="Prompt name" [(ngModel)]="newPromptName"
+               (keyup.enter)="createPrompt()" autofocus>
+        <button class="my-button action-color" (click)="createPrompt()" [disabled]="!newPromptName.trim()">Create</button>
+        <button class="my-button secondary-color" (click)="showNewPromptInput = false">Cancel</button>
+      </div>
+    }
+  }
 
-    <!-- Right: Section editor -->
-    <div class="edit-panel">
-      @if (editedSections$ | async; as sections) {
-        @if (sections.length > 0) {
-          <mat-card>
-            <div card-header>
-              <h3>{{ selectedPromptName }}</h3>
-              <button class="my-button action-color"
-                      (click)="save(activeSetId, selectedPromptName, sections)">
-                Save
-              </button>
-            </div>
-            <div card-body>
-              <div class="section-tabs">
-                @for (section of sections; track section.id) {
-                  <button class="my-button"
-                          [class.primary-color]="selectedSectionId === section.id"
-                          [class.secondary-color]="selectedSectionId !== section.id"
-                          (click)="selectSection(section.id)">
-                    {{ section.title }}
-                  </button>
-                }
-              </div>
-
-              @if (getSelectedSection(sections); as selected) {
-                <textarea
-                  [value]="selected.content || ''"
-                  (input)="updateSection(selected.id, $any($event.target).value)"
-                  rows="20"
-                  class="section-textarea">
-                </textarea>
-              }
-            </div>
-          </mat-card>
-        } @else {
-          <div class="empty-state">
-            <p class="grey-text">Select a prompt set and prompt to begin editing</p>
+  <!-- Main editor area -->
+  @if (selectedPromptName) {
+    <hr class="divider">
+    <div class="editor-layout">
+      <!-- Left: Section list -->
+      <div class="section-list">
+        @for (section of currentSections; track section.id) {
+          <div class="section-item" [class.active]="selectedSectionId === section.id"
+               (click)="selectSection(section.id)">
+            {{ section.title || 'Untitled section' }}
           </div>
         }
-      }
+        <button class="section-item add-section" (click)="showAddSection = true">
+          <mat-icon fontSet="material-symbols-outlined">add</mat-icon> Add section
+        </button>
+        @if (showAddSection) {
+          <div class="add-section-form">
+            <input type="text" placeholder="Section title" [(ngModel)]="newSectionTitle"
+                   (keyup.enter)="addSection()" autofocus>
+            <div class="add-section-actions">
+              <button class="my-button action-color" (click)="addSection()" [disabled]="!newSectionTitle.trim()">Add</button>
+              <button class="my-button secondary-color" (click)="showAddSection = false">Cancel</button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Right: Section fields -->
+      <div class="section-editor">
+        @if (getSelectedSection(currentSections); as selected) {
+          <div class="field-group">
+            <label class="field-label">Title</label>
+            <input type="text" class="field-input"
+                   [value]="selected.title"
+                   (input)="updateSectionTitle(selected.id, $any($event.target).value)">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Description</label>
+            <textarea class="field-textarea" rows="3"
+                      [value]="selected.description || ''"
+                      placeholder="Optional description of this section"
+                      (input)="updateSectionDescription(selected.id, $any($event.target).value)"></textarea>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Content</label>
+            <textarea class="field-textarea content-area"
+                      [value]="selected.content || ''"
+                      placeholder="Enter prompt content..."
+                      (input)="updateSection(selected.id, $any($event.target).value)"></textarea>
+          </div>
+
+          <div class="editor-actions">
+            <button class="my-button tertiary-color danger-text" (click)="removeSection(selected.id)">
+              <mat-icon fontSet="material-symbols-outlined">delete</mat-icon> Remove section
+            </button>
+            <button class="my-button action-color"
+                    (click)="save(activeSetId, selectedPromptName, currentSections)">
+              SAVE
+            </button>
+          </div>
+        } @else {
+          <div class="empty-editor">
+            <p class="grey-text">Select a section or add one to begin editing</p>
+          </div>
+        }
+      </div>
     </div>
-  </div>
+  }
 </div>

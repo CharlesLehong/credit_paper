@@ -1,14 +1,17 @@
 import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { of } from 'rxjs';
-import { map, switchMap, catchError } from 'rxjs/operators';
+import { map, switchMap, catchError, withLatestFrom } from 'rxjs/operators';
+import { Store } from '@ngrx/store';
 import { ApiService } from '../../services/api.service';
 import * as actions from './prompt.actions';
+import * as selectors from './prompt.selectors';
 
 @Injectable()
 export class PromptEffects {
   private actions$ = inject(Actions);
   private api = inject(ApiService);
+  private store = inject(Store);
 
   loadPromptSets$ = createEffect(() =>
     this.actions$.pipe(
@@ -16,6 +19,54 @@ export class PromptEffects {
       switchMap(() =>
         this.api.listPromptSets().pipe(
           map(sets => actions.loadPromptSetsSuccess({ sets })),
+          catchError(err => of(actions.setError({ error: err.message })))
+        )
+      )
+    )
+  );
+
+  createPromptSet$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(actions.createPromptSet),
+      switchMap(({ name, description }) =>
+        this.api.createPromptSet({ name, description }).pipe(
+          map(set => actions.createPromptSetSuccess({ set })),
+          catchError(err => of(actions.setError({ error: err.message })))
+        )
+      )
+    )
+  );
+
+  clonePromptSet$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(actions.clonePromptSet),
+      switchMap(({ id, name }) =>
+        this.api.clonePromptSet(id, name).pipe(
+          map(set => actions.clonePromptSetSuccess({ set })),
+          catchError(err => of(actions.setError({ error: err.message })))
+        )
+      )
+    )
+  );
+
+  setDefaultPromptSet$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(actions.setDefaultPromptSet),
+      switchMap(({ id }) =>
+        this.api.setDefaultPromptSet(id).pipe(
+          map(() => actions.setDefaultPromptSetSuccess({ id })),
+          catchError(err => of(actions.setError({ error: err.message })))
+        )
+      )
+    )
+  );
+
+  deletePromptSet$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(actions.deletePromptSet),
+      switchMap(({ id }) =>
+        this.api.deletePromptSet(id).pipe(
+          map(() => actions.deletePromptSetSuccess({ id })),
           catchError(err => of(actions.setError({ error: err.message })))
         )
       )
@@ -46,6 +97,18 @@ export class PromptEffects {
     )
   );
 
+  deletePrompt$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(actions.deletePrompt),
+      switchMap(({ promptSetId, promptName }) =>
+        this.api.deletePrompt(promptSetId, promptName).pipe(
+          map(() => actions.deletePromptSuccess({ promptName })),
+          catchError(err => of(actions.setError({ error: err.message })))
+        )
+      )
+    )
+  );
+
   savePrompt$ = createEffect(() =>
     this.actions$.pipe(
       ofType(actions.savePrompt),
@@ -55,6 +118,19 @@ export class PromptEffects {
           catchError(err => of(actions.setError({ error: err.message })))
         )
       )
+    )
+  );
+
+  reloadPromptsAfterSave$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(actions.savePromptSuccess),
+      withLatestFrom(this.store.select(selectors.selectActiveSet)),
+      switchMap(([_, activeSet]) => {
+        if (activeSet) {
+          return of(actions.loadPrompts({ promptSetId: activeSet }));
+        }
+        return of(actions.setLoading({ loading: false }));
+      })
     )
   );
 }
