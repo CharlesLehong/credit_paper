@@ -231,6 +231,20 @@ export class AssessmentService {
         const section_id = uuidv4();
         const version_id = uuidv4();
 
+        // Create section first (version FK references section)
+        await section_repo.save(
+          section_repo.create({
+            id: section_id,
+            assessment_id: id,
+            sort_order: parsed.index,
+            title: parsed.title,
+            content: parsed.html,
+            original_content: parsed.html,
+            section_status_id: 1, // Pending
+            active_version_id: null,
+          })
+        );
+
         // Create initial version
         await version_repo.save(
           version_repo.create({
@@ -242,19 +256,8 @@ export class AssessmentService {
           })
         );
 
-        // Create section with active_version_id pointing to initial version
-        await section_repo.save(
-          section_repo.create({
-            id: section_id,
-            assessment_id: id,
-            sort_order: parsed.index,
-            title: parsed.title,
-            content: parsed.html,
-            original_content: parsed.html,
-            section_status_id: 1, // Pending
-            active_version_id: version_id,
-          })
-        );
+        // Set active_version_id now that version exists
+        await section_repo.update(section_id, { active_version_id: version_id });
 
         cached_sections.push({
           id: section_id,
