@@ -1,11 +1,11 @@
-import { Component, EventEmitter, Input, Output, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Store } from '@ngrx/store';
-import { Observable } from 'rxjs';
-import { AssessmentSection } from '../../../../shared/models';
+import { Observable, Subscription } from 'rxjs';
+import { AssessmentSection, AssessmentSectionVersion } from '../../../../shared/models';
 import * as assessmentActions from '../../../../store/assessment/assessment.actions';
 import * as assessmentSelectors from '../../../../store/assessment/assessment.selectors';
 import { ApiService } from '../../../../services/api.service';
@@ -23,7 +23,7 @@ import { AiUpdatePanelComponent } from '../../../../shared/components/ai-update-
   templateUrl: './review-view.component.html',
   styleUrl: './review-view.component.scss',
 })
-export class ReviewViewComponent implements OnInit {
+export class ReviewViewComponent implements OnInit, OnDestroy {
   @Input() assessmentId = '';
   @Output() finalize = new EventEmitter<string>();
 
@@ -35,6 +35,9 @@ export class ReviewViewComponent implements OnInit {
 
   aiLoading = false;
   showVersions = false;
+  versions: AssessmentSectionVersion[] = [];
+  private currentSectionId = '';
+  private sectionSub!: Subscription;
 
   constructor(private store: Store, private api: ApiService) {
     this.sections$ = this.store.select(assessmentSelectors.selectSections);
@@ -44,7 +47,34 @@ export class ReviewViewComponent implements OnInit {
     this.allApproved$ = this.store.select(assessmentSelectors.selectAllApproved);
   }
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.sectionSub = this.selectedSection$.subscribe(section => {
+      if (section && section.id !== this.currentSectionId) {
+        this.currentSectionId = section.id;
+        if (this.showVersions) {
+          this.loadVersions(section.id);
+        }
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.sectionSub?.unsubscribe();
+  }
+
+  toggleVersions(): void {
+    this.showVersions = !this.showVersions;
+    if (this.showVersions && this.currentSectionId) {
+      this.loadVersions(this.currentSectionId);
+    }
+  }
+
+  private loadVersions(sectionId: string): void {
+    this.api.getSectionVersions(this.assessmentId, sectionId).subscribe({
+      next: ({ versions }) => this.versions = versions,
+      error: () => this.versions = [],
+    });
+  }
 
   onSelectSection(index: number): void {
     this.store.dispatch(assessmentActions.selectSection({ index }));
@@ -54,6 +84,9 @@ export class ReviewViewComponent implements OnInit {
     this.api.updateSection(this.assessmentId, sectionId, content).subscribe(section => {
       this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
       this.store.dispatch(assessmentActions.updateSectionStatus({ sectionId, sectionStatusId: section.sectionStatusId }));
+      if (this.showVersions) {
+        this.loadVersions(sectionId);
+      }
     });
   }
 
@@ -68,6 +101,18 @@ export class ReviewViewComponent implements OnInit {
     this.api.resetSection(this.assessmentId, sectionId).subscribe(section => {
       this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
       this.store.dispatch(assessmentActions.updateSectionStatus({ sectionId, sectionStatusId: 1 }));
+      if (this.showVersions) {
+        this.loadVersions(sectionId);
+      }
+    });
+  }
+
+  restoreVersion(sectionId: string, versionId: string): void {
+    this.api.activateVersion(this.assessmentId, sectionId, versionId).subscribe(section => {
+      this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
+      if (this.showVersions) {
+        this.loadVersions(sectionId);
+      }
     });
   }
 
@@ -92,6 +137,9 @@ export class ReviewViewComponent implements OnInit {
     this.api.acceptAiProposal(this.assessmentId, sectionId).subscribe(section => {
       this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
       this.store.dispatch(assessmentActions.clearAiProposal({ sectionId }));
+      if (this.showVersions) {
+        this.loadVersions(sectionId);
+      }
     });
   }
 
@@ -109,12 +157,13 @@ export class ReviewViewComponent implements OnInit {
     this.finalize.emit(this.assessmentId);
   }
 
-  onAiEditMode(sectionId: string): void {
-    // scroll to AI panel or toggle AI mode
-  }
-
-  startEditing(sectionId: string): void {
-    // The section-editor handles this internally already
+  versionTypeLabel(typeId: number): string {
+    switch (typeId) {
+      case 1: return 'Initial';
+      case 2: return 'Edit';
+      case 3: return 'AI Proposal';
+      default: return 'Edit';
+    }
   }
 
   sectionStatusLabel(statusId: number): string {

@@ -26,7 +26,8 @@
 
 .versions-col {
   border-left: 1px solid var(--cl-primary-border-color);
-  padding: var(--component-gap-sm);
+  padding: 0;
+  overflow-y: auto;
 }
 
 .bulk-actions {
@@ -54,4 +55,90 @@
 .bottom-actions-left {
   display: flex;
   gap: var(--component-gap-ssm);
+}
+
+// ── Version history items ──
+
+.version-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--cl-primary-border-color);
+  font-size: var(--smaller-font-size);
+  transition: background 0.15s;
+
+  &.active {
+    background: #e8f5e9;
+
+    .version-label {
+      color: var(--cl-action-color);
+      font-weight: 700;
+    }
+  }
+}
+
+.version-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.version-label {
+  font-weight: 600;
+  color: var(--cl-primary-color);
+}
+
+.version-current {
+  font-size: var(--smallest-font-size);
+  color: var(--cl-action-color);
+  font-weight: 600;
+}
+
+.version-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: var(--smallest-font-size);
+  color: var(--cl-off-text-color);
+}
+
+.restore-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-family: 'Source Sans Pro', sans-serif;
+  font-size: var(--smallest-font-size);
+  color: var(--cl-action-color);
+  padding: 0;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.link-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Source Sans Pro', sans-serif;
+  font-size: var(--smaller-font-size);
+  color: var(--cl-off-text-color);
+  padding: 4px 8px;
+
+  &.action { color: var(--cl-action-color); }
+  &:hover { text-decoration: underline; }
 }

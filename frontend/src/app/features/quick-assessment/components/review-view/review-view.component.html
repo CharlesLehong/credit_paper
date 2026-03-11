@@ -23,8 +23,8 @@
   <div class="editor-col">
     @if (selectedSection$ | async; as section) {
       <div class="version-toggle">
-        <button class="link-button" (click)="showVersions = !showVersions">
-          <mat-icon fontSet="material-symbols-outlined">{{ showVersions ? 'close' : 'history' }}</mat-icon>
+        <button class="link-button action" (click)="toggleVersions()">
+          <mat-icon fontSet="material-symbols-outlined">{{ showVersions ? 'arrow_forward' : 'arrow_back' }}</mat-icon>
           {{ showVersions ? 'Hide version history' : 'Show version history' }}
         </button>
       </div>
@@ -49,19 +49,39 @@
 
       <div class="bottom-actions">
         <div class="bottom-actions-left">
-          <button class="my-button tertiary-color" (click)="onAiEditMode(section.id)">EDIT USING AI</button>
-          <button class="my-button tertiary-color" (click)="startEditing(section.id)">EDIT MANUALLY</button>
+          <button class="my-button tertiary-color" (click)="onApprove(section.id)">APPROVE THIS SECTION</button>
         </div>
-        <button class="my-button action-color" (click)="onApprove(section.id)">APPROVE THIS SECTION</button>
       </div>
     }
   </div>
 
-  <!-- Right: Version history (conditional) -->
+  <!-- Right: Version history -->
   @if (showVersions) {
     <div class="versions-col">
-      <h4>Version history</h4>
-      <p class="grey-text">Version history for the selected section</p>
+      @if (selectedSection$ | async; as section) {
+        @if (versions.length === 0) {
+          <p class="grey-text">No version history yet</p>
+        } @else {
+          @for (v of versions; track v.id) {
+            <div class="version-item" [class.active]="v.isActive">
+              <div class="version-info">
+                <span class="version-label">{{ versionTypeLabel(v.versionTypeId) }} {{ $index + 1 }}</span>
+                @if (v.isActive) {
+                  <span class="version-current">Current</span>
+                }
+              </div>
+              <div class="version-meta">
+                <span>{{ v.createdAt | date:'MM-dd | HH:mm' }}</span>
+                @if (!v.isActive) {
+                  <button class="restore-button" (click)="restoreVersion(section.id, v.id)">
+                    <mat-icon fontSet="material-symbols-outlined">restore</mat-icon> Restore
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        }
+      }
     </div>
   }
 </div>

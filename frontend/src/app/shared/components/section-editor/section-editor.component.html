@@ -9,7 +9,7 @@
         <button class="my-button tertiary-color" (click)="cancelEdit()">CANCEL</button>
       </div>
     } @else {
-      <div class="preview" [innerHTML]="html"></div>
+      <div class="preview" [innerHTML]="html" (click)="startEditing()"></div>
     }
   </div>
 </div>
