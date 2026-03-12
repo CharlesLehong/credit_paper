@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnInit, OnDestroy } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, OnDestroy, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -41,7 +41,7 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
   private currentSectionId = '';
   private sectionSub!: Subscription;
 
-  constructor(private store: Store, private api: ApiService) {
+  constructor(private store: Store, private api: ApiService, private elRef: ElementRef) {
     this.sections$ = this.store.select(assessmentSelectors.selectSections);
     this.selectedIndex$ = this.store.select(assessmentSelectors.selectSelectedSectionIndex);
     this.selectedSection$ = this.store.select(assessmentSelectors.selectSelectedSection);
@@ -88,6 +88,31 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
 
   onSelectSection(index: number): void {
     this.store.dispatch(assessmentActions.selectSection({ index }));
+  }
+
+  onSelectSubsection(event: { index: number; anchorId: string }): void {
+    this.store.dispatch(assessmentActions.selectSection({ index: event.index }));
+    // Wait for section content to render, then scroll to the subsection heading
+    setTimeout(() => {
+      const preview = this.elRef.nativeElement.querySelector('.preview') as HTMLElement;
+      if (!preview) return;
+      // Try finding by id first, then by slugified text match
+      let target = preview.querySelector(`#${CSS.escape(event.anchorId)}`) as HTMLElement;
+      if (!target) {
+        // Search headings by matching slugified text content
+        const headings = preview.querySelectorAll('h3, h4, h5');
+        for (const h of Array.from(headings)) {
+          const slug = h.textContent?.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || '';
+          if (slug === event.anchorId) {
+            target = h as HTMLElement;
+            break;
+          }
+        }
+      }
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
   }
 
   onSave(sectionId: string, content: string): void {

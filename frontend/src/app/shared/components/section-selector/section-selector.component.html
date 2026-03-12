@@ -3,11 +3,23 @@
     <div class="section-item"
          [class.active]="i === selectedIndex"
          [class.approved]="section.sectionStatusId === 2"
-         (click)="sectionSelected.emit(i)">
+         [class.has-subs]="subsectionsMap.has(i)"
+         (click)="selectSection(i)">
       <span class="section-label">{{ section.title }}</span>
       @if (section.sectionStatusId === 2) {
         <mat-icon fontSet="material-symbols-outlined" class="check-icon">check_circle</mat-icon>
+      } @else if (subsectionsMap.has(i)) {
+        <mat-icon fontSet="material-symbols-outlined" class="expand-icon">
+          {{ (i === selectedIndex && expandedIndex === i) ? 'expand_less' : 'expand_more' }}
+        </mat-icon>
       }
     </div>
+    @if (i === selectedIndex && expandedIndex === i && subsectionsMap.has(i)) {
+      @for (sub of subsectionsMap.get(i); track sub.anchorId) {
+        <div class="subsection-item" (click)="selectSubsection(i, sub.anchorId)">
+          <span class="subsection-label">{{ sub.title }}</span>
+        </div>
+      }
+    }
   }
 </div>

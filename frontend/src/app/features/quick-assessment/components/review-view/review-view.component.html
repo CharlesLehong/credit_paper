@@ -4,7 +4,8 @@
     <app-section-selector
       [sections]="(sections$ | async) || []"
       [selectedIndex]="(selectedIndex$ | async) || 0"
-      (sectionSelected)="onSelectSection($event)">
+      (sectionSelected)="onSelectSection($event)"
+      (subsectionSelected)="onSelectSubsection($event)">
     </app-section-selector>
 
     @if (!readonly) {
