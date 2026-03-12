@@ -108,7 +108,9 @@ router.get('/:id', async (req, res, next) => {
  */
 router.post('/', async (req, res, next) => {
   try {
-    const { name, audit, compare, model, promptSetId, isDefault } = req.body;
+    const { name, audit, compare, model } = req.body;
+    const prompt_set_id = req.body.prompt_set_id ?? req.body.promptSetId;
+    const is_default = req.body.is_default ?? req.body.isDefault;
     if (!name || !model) {
       return res.status(400).json({ error: 'name and model are required' });
     }
@@ -116,7 +118,7 @@ router.post('/', async (req, res, next) => {
     const repo = get_connection().getRepository(Pipeline);
 
     // Clear existing default if setting this one as default
-    if (isDefault) {
+    if (is_default) {
       await repo.update({}, { is_default: false });
     }
 
@@ -125,8 +127,8 @@ router.post('/', async (req, res, next) => {
       audit: audit ?? false,
       compare: compare ?? false,
       model,
-      prompt_set_id: promptSetId || null,
-      is_default: isDefault ?? false,
+      prompt_set_id: prompt_set_id || null,
+      is_default: is_default ?? false,
     });
     await repo.save(pipeline);
 
@@ -187,15 +189,17 @@ router.put('/:id', async (req, res, next) => {
     const pipeline = await repo.findOne({ where: { id: req.params.id } });
     if (!pipeline) return res.status(404).json({ error: 'Pipeline not found' });
 
-    const { name, audit, compare, model, promptSetId, isDefault } = req.body;
+    const { name, audit, compare, model } = req.body;
+    const prompt_set_id = req.body.prompt_set_id ?? req.body.promptSetId;
+    const is_default = req.body.is_default ?? req.body.isDefault;
     if (name !== undefined) pipeline.name = name;
     if (audit !== undefined) pipeline.audit = audit;
     if (compare !== undefined) pipeline.compare = compare;
     if (model !== undefined) pipeline.model = model;
-    if (promptSetId !== undefined) pipeline.prompt_set_id = promptSetId || null;
-    if (isDefault !== undefined) {
-      if (isDefault) await repo.update({}, { is_default: false });
-      pipeline.is_default = isDefault;
+    if (prompt_set_id !== undefined) pipeline.prompt_set_id = prompt_set_id || null;
+    if (is_default !== undefined) {
+      if (is_default) await repo.update({}, { is_default: false });
+      pipeline.is_default = is_default;
     }
 
     await repo.save(pipeline);
