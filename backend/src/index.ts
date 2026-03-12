@@ -17,6 +17,7 @@ import prompts_router from './routes/prompts';
 import examples_router from './routes/examples';
 import assessment_router from './routes/assessment';
 import pipeline_router from './routes/pipeline';
+import pipelines_router from './routes/pipelines';
 
 const app = express();
 
@@ -41,6 +42,7 @@ app.use('/api/prompts', prompts_router);
 app.use('/api/examples', examples_router);
 app.use('/api/assessment', assessment_router);
 app.use('/api/pipeline', pipeline_router);
+app.use('/api/pipelines', pipelines_router);
 
 // SPA fallback — must be after API routes
 app.use(spa_fallback);

@@ -1,0 +1,100 @@
+<div class="page-container">
+  <div class="header-row">
+    <h1>Pipeline Configurations</h1>
+    <button class="my-button action-color" (click)="showForm ? cancel() : openCreate()">
+      <mat-icon fontSet="material-symbols-outlined">{{ showForm ? 'close' : 'add' }}</mat-icon>
+      {{ showForm ? 'Cancel' : 'New Pipeline' }}
+    </button>
+  </div>
+
+  @if (showForm) {
+    <mat-card>
+      <div card-header><h3>{{ editingId ? 'Edit' : 'Create' }} Pipeline</h3></div>
+      <div card-body>
+        <mat-form-field appearance="outline" class="turnbuckle-form-field">
+          <mat-label>Name</mat-label>
+          <input matInput [(ngModel)]="form.name">
+        </mat-form-field>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="turnbuckle-form-field">
+            <mat-label>Model</mat-label>
+            <mat-select [(value)]="form.model">
+              <mat-option value="gemini-2.5-flash">Gemini 2.5 Flash</mat-option>
+              <mat-option value="gemini-2.5-pro">Gemini 2.5 Pro</mat-option>
+              <mat-option value="gemini-2.0-flash">Gemini 2.0 Flash</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="turnbuckle-form-field">
+            <mat-label>Prompt Set</mat-label>
+            <mat-select [(value)]="form.promptSetId">
+              <mat-option value="">None</mat-option>
+              @for (set of promptSets; track set.id) {
+                <mat-option [value]="set.id">{{ set.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="stages-row">
+          <mat-checkbox [(ngModel)]="form.audit" color="primary">Audit Review</mat-checkbox>
+          <mat-checkbox [(ngModel)]="form.compare" color="primary">Compare Reports</mat-checkbox>
+          <mat-checkbox [(ngModel)]="form.isDefault" color="primary">Default</mat-checkbox>
+        </div>
+
+        <button class="my-button action-color" [disabled]="!form.name || !form.model" (click)="save()">
+          {{ editingId ? 'Update' : 'Create' }}
+        </button>
+      </div>
+    </mat-card>
+  }
+
+  <mat-card>
+    <div card-header><h3>Saved Pipelines</h3></div>
+    <div card-body class="no-pad">
+      @if (pipelines.length === 0) {
+        <div class="empty-state"><p class="grey-text">No saved pipeline configurations</p></div>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Model</th>
+              <th>Audit</th>
+              <th>Compare</th>
+              <th>Prompt Set</th>
+              <th>Default</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of pipelines; track p.id) {
+              <tr>
+                <td>{{ p.name }}</td>
+                <td>{{ p.model }}</td>
+                <td>{{ p.audit ? 'Yes' : 'No' }}</td>
+                <td>{{ p.compare ? 'Yes' : 'No' }}</td>
+                <td>{{ p.promptSet?.name || '-' }}</td>
+                <td>
+                  @if (p.isDefault) {
+                    <mat-icon fontSet="material-symbols-outlined" class="icon-green">check_circle</mat-icon>
+                  }
+                </td>
+                <td>{{ p.createdAt | dateFormat }}</td>
+                <td class="actions-cell">
+                  @if (!p.isDefault) {
+                    <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" matTooltip="Set as default" (click)="setDefault(p.id)">star</mat-icon>
+                  }
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" (click)="openEdit(p)">edit</mat-icon>
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="deletePipeline(p.id)">delete</mat-icon>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </mat-card>
+</div>

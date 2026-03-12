@@ -4,6 +4,8 @@ import { assessment_service } from '../services/assessmentService';
 import { stream_sse, get_assessment_logs } from '../services/logManager';
 import * as gemini_client from '../core/geminiClient';
 import { push_log, create_log_queue } from '../services/logManager';
+import { get_connection } from '../config/database';
+import { Pipeline } from '../entities/pipeline';
 import logger from '../utils/logging';
 
 const router = Router();
@@ -43,6 +45,10 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100
  *                 format: uuid
  *               website_url:
  *                 type: string
+ *               pipeline_id:
+ *                 type: string
+ *                 format: uuid
+ *                 description: Optional pipeline config ID — resolves model_choice and prompt_set
  *     responses:
  *       201:
  *         description: Assessment created, generation started
@@ -77,10 +83,19 @@ router.post(
         return res.status(400).json({ error: 'ratio_file is required' });
       }
 
+      // Load pipeline config if provided
+      let pipeline_defaults: Pipeline | undefined;
+      const pipeline_id = req.body.pipeline_id || req.body.pipelineId;
+      if (pipeline_id) {
+        const repo = get_connection().getRepository(Pipeline);
+        const found = await repo.findOne({ where: { id: pipeline_id } });
+        if (found) pipeline_defaults = found;
+      }
+
       const config = {
         report_name: req.body.report_name || req.body.reportName || '',
-        model_choice: req.body.model_choice || req.body.modelChoice,
-        prompt_set: req.body.prompt_set || req.body.promptSet,
+        model_choice: req.body.model_choice || req.body.modelChoice || pipeline_defaults?.model,
+        prompt_set: req.body.prompt_set || req.body.promptSet || pipeline_defaults?.prompt_set_id,
         website_url: req.body.website_url || req.body.websiteUrl,
       };
 

@@ -11,7 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ApiService } from '../../services/api.service';
 import { LogStreamComponent } from '../../shared/components/log-stream/log-stream.component';
 import { FileUploaderComponent } from '../../shared/components/file-uploader/file-uploader.component';
-import { PromptSet } from '../../shared/models';
+import { Pipeline, PromptSet } from '../../shared/models';
 
 @Component({
   selector: 'app-pipeline',
@@ -35,6 +35,8 @@ export class PipelineComponent implements OnInit {
   selectedModel = 'gemini-2.5-flash';
   selectedPromptSet = '';
   promptSets: PromptSet[] = [];
+  savedPipelines: Pipeline[] = [];
+  selectedPipelineId = '';
 
   inputFiles: File[] = [];
   humanReportFile: File | null = null;
@@ -45,6 +47,17 @@ export class PipelineComponent implements OnInit {
 
   ngOnInit(): void {
     this.api.listPromptSets().subscribe(s => this.promptSets = s);
+    this.api.listPipelines().subscribe(p => this.savedPipelines = p);
+  }
+
+  loadPipeline(): void {
+    if (!this.selectedPipelineId) return;
+    const p = this.savedPipelines.find(x => x.id === this.selectedPipelineId);
+    if (!p) return;
+    this.selectedModel = p.model;
+    this.selectedPromptSet = p.promptSetId || '';
+    this.optionalStages[0].checked = p.audit;
+    this.optionalStages[1].checked = p.compare;
   }
 
   onInputFiles(files: File[]): void {

@@ -9,7 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { FileUploaderComponent } from '../../../../shared/components/file-uploader/file-uploader.component';
 import { ApiService } from '../../../../services/api.service';
-import { PromptSet } from '../../../../shared/models';
+import { Pipeline } from '../../../../shared/models';
 
 @Component({
   selector: 'app-upload-view',
@@ -27,9 +27,8 @@ export class UploadViewComponent implements OnInit {
   companyName = '';
   reportName = '';
   websiteUrl = '';
-  selectedModel = 'gemini-2.5-flash';
-  selectedPromptSet = '';
-  promptSets: PromptSet[] = [];
+  selectedPipelineId = '';
+  pipelines: Pipeline[] = [];
 
   ratioFile: File | null = null;
   pdfFiles: File[] = [];
@@ -37,7 +36,11 @@ export class UploadViewComponent implements OnInit {
   constructor(private api: ApiService) {}
 
   ngOnInit(): void {
-    this.api.listPromptSets().subscribe(s => this.promptSets = s);
+    this.api.listPipelines().subscribe(p => {
+      this.pipelines = p;
+      const def = p.find(x => x.isDefault);
+      if (def) this.selectedPipelineId = def.id;
+    });
   }
 
   onRatioFile(files: File[]): void {
@@ -62,9 +65,10 @@ export class UploadViewComponent implements OnInit {
     }
     formData.append('company_name', this.companyName);
     formData.append('report_name', this.reportName || this.companyName);
-    formData.append('model_choice', this.selectedModel);
-    formData.append('prompt_set', this.selectedPromptSet);
     formData.append('website_url', this.websiteUrl);
+    if (this.selectedPipelineId) {
+      formData.append('pipeline_id', this.selectedPipelineId);
+    }
 
     this.start.emit(formData);
   }

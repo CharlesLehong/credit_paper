@@ -6,6 +6,7 @@ import {
   SectionChatMessage,
   PromptSet, Prompt, PromptVersion,
   Example,
+  Pipeline,
   KeysConfig, ModelsConfig,
 } from '../shared/models';
 
@@ -91,6 +92,31 @@ export class ApiService {
   // ── Pipeline ──
   runPipeline(formData: FormData): Observable<{ taskId: string }> {
     return this.http.post<{ taskId: string }>('/api/pipeline/run', formData);
+  }
+
+  // ── Pipelines (saved configs) ──
+  listPipelines(): Observable<Pipeline[]> {
+    return this.http.get<Pipeline[]>('/api/pipelines');
+  }
+
+  getPipeline(id: string): Observable<Pipeline> {
+    return this.http.get<Pipeline>(`/api/pipelines/${id}`);
+  }
+
+  createPipeline(data: Partial<Pipeline>): Observable<Pipeline> {
+    return this.http.post<Pipeline>('/api/pipelines', data);
+  }
+
+  updatePipeline(id: string, data: Partial<Pipeline>): Observable<Pipeline> {
+    return this.http.put<Pipeline>(`/api/pipelines/${id}`, data);
+  }
+
+  deletePipeline(id: string): Observable<{ status: string }> {
+    return this.http.delete<{ status: string }>(`/api/pipelines/${id}`);
+  }
+
+  setDefaultPipeline(id: string): Observable<{ status: string }> {
+    return this.http.put<{ status: string }>(`/api/pipelines/${id}/default`, {});
   }
 
   // ── Prompt Sets ──

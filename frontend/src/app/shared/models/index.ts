@@ -185,6 +185,19 @@ export interface StageEvent {
 }
 
 // ── Pipeline ──
+export interface Pipeline {
+  id: string;
+  name: string;
+  audit: boolean;
+  compare: boolean;
+  model: string;
+  promptSetId: string | null;
+  promptSet?: PromptSet;
+  isDefault: boolean;
+  createdBy: string;
+  createdAt: string;
+}
+
 export interface PipelineConfig {
   optionalStages?: string[];  // 'audit', 'compare'
   companyName?: string;

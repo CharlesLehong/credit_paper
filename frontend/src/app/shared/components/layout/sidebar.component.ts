@@ -26,6 +26,7 @@ export class SidebarComponent {
     { label: 'Dashboard', icon: 'grid_view', route: '/dashboard' },
     { label: 'Quick Assessment', icon: 'bolt', route: '/quick-assessment' },
     { label: 'Pipeline', icon: 'conversion_path', route: '/pipeline' },
+    { label: 'Pipelines', icon: 'tune', route: '/pipelines' },
     { label: 'Prompt Editor', icon: 'edit_note', route: '/prompt-editor' },
     { label: 'Examples', icon: 'school', route: '/examples' },
     { label: 'Version History', icon: 'history', route: '/version-history' },

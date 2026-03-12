@@ -1,0 +1,16 @@
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--component-gap-sm);
+}
+
+.stages-row {
+  display: flex;
+  gap: var(--component-gap-sm);
+  margin-bottom: var(--component-gap-sm);
+}
+
+.empty-state {
+  padding: var(--component-gap-lg);
+  text-align: center;
+}

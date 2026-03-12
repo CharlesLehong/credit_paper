@@ -19,6 +19,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/pipeline/pipeline.component').then(m => m.PipelineComponent),
   },
   {
+    path: 'pipelines',
+    loadComponent: () => import('./features/pipelines/pipelines.component').then(m => m.PipelinesComponent),
+  },
+  {
     path: 'prompt-editor',
     loadComponent: () => import('./features/prompt-editor/prompt-editor.component').then(m => m.PromptEditorComponent),
   },

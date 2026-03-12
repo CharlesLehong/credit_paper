@@ -11,6 +11,8 @@ import { generate_business_description } from '../core/businessDesc';
 import { prompt_service } from '../services/promptService';
 import { storage_service } from '../services/storageService';
 import { settings } from '../config/settings';
+import { get_connection } from '../config/database';
+import { Pipeline } from '../entities/pipeline';
 import logger from '../utils/logging';
 
 const router = Router();
@@ -59,6 +61,10 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100
  *               prompt_set:
  *                 type: string
  *                 format: uuid
+ *               pipeline_id:
+ *                 type: string
+ *                 format: uuid
+ *                 description: Optional saved pipeline config ID to load defaults from
  *     responses:
  *       202:
  *         description: Pipeline started
@@ -80,10 +86,28 @@ router.post(
   async (req, res, next) => {
     try {
       const task_id = uuidv4();
-      const stages = JSON.parse(req.body.stages || '[]') as string[];
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
       const input_files = files['input_files'] || [];
       const human_report = files['human_report']?.[0];
+
+      // Load saved pipeline config if pipeline_id provided
+      let pipeline_defaults: Pipeline | undefined;
+      if (req.body.pipeline_id) {
+        const repo = get_connection().getRepository(Pipeline);
+        const found = await repo.findOne({ where: { id: req.body.pipeline_id } });
+        if (found) pipeline_defaults = found;
+      }
+
+      // Merge: form fields override pipeline defaults
+      const stages = JSON.parse(req.body.stages || '[]') as string[];
+      if (pipeline_defaults) {
+        if (!stages.includes('audit') && pipeline_defaults.audit) stages.push('audit');
+        if (!stages.includes('compare') && pipeline_defaults.compare) stages.push('compare');
+      }
+
+      // Resolve model and prompt_set with pipeline defaults as fallback
+      req.body.model = req.body.model || pipeline_defaults?.model;
+      req.body.prompt_set = req.body.prompt_set || pipeline_defaults?.prompt_set_id;
 
       create_log_queue(task_id);
 
