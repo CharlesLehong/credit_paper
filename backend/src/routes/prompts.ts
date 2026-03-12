@@ -4,7 +4,36 @@ import { assemble_prompt } from '../core/promptBuilder';
 
 const router = Router();
 
-// GET /api/prompts?set=<prompt_set_id> — List prompts in a set
+/**
+ * @swagger
+ * /prompts:
+ *   get:
+ *     tags: [Prompts]
+ *     summary: List prompts in a prompt set
+ *     parameters:
+ *       - in: query
+ *         name: set
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Prompt set ID
+ *     responses:
+ *       200:
+ *         description: Array of prompts
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Prompt'
+ *       400:
+ *         description: Missing set parameter
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/', async (req, res, next) => {
   try {
     const prompt_set_id = req.query.set as string;
@@ -16,7 +45,38 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// GET /api/prompts/:setId/:name — Get a specific prompt
+/**
+ * @swagger
+ * /prompts/{setId}/{name}:
+ *   get:
+ *     tags: [Prompts]
+ *     summary: Get a specific prompt
+ *     parameters:
+ *       - in: path
+ *         name: setId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: name
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: The prompt with sections
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Prompt'
+ *       404:
+ *         description: Prompt not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/:setId/:name', async (req, res, next) => {
   try {
     const prompt = await prompt_service.get_prompt(req.params.setId, req.params.name);
@@ -27,7 +87,60 @@ router.get('/:setId/:name', async (req, res, next) => {
   }
 });
 
-// PUT /api/prompts/:setId/:name — Save/update a prompt
+/**
+ * @swagger
+ * /prompts/{setId}/{name}:
+ *   put:
+ *     tags: [Prompts]
+ *     summary: Save or update a prompt with sections
+ *     parameters:
+ *       - in: path
+ *         name: setId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: name
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [sections]
+ *             properties:
+ *               sections:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     title:
+ *                       type: string
+ *                     description:
+ *                       type: string
+ *                       nullable: true
+ *                     content:
+ *                       type: string
+ *                     sortOrder:
+ *                       type: integer
+ *     responses:
+ *       200:
+ *         description: Updated prompt
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Prompt'
+ *       400:
+ *         description: Invalid sections
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.put('/:setId/:name', async (req, res, next) => {
   try {
     const { sections } = req.body;
@@ -43,7 +156,32 @@ router.put('/:setId/:name', async (req, res, next) => {
   }
 });
 
-// DELETE /api/prompts/:setId/:name — Delete a prompt
+/**
+ * @swagger
+ * /prompts/{setId}/{name}:
+ *   delete:
+ *     tags: [Prompts]
+ *     summary: Delete a prompt
+ *     parameters:
+ *       - in: path
+ *         name: setId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: name
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Deleted
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StatusResponse'
+ */
 router.delete('/:setId/:name', async (req, res, next) => {
   try {
     await prompt_service.delete_prompt(req.params.setId, req.params.name);
@@ -53,7 +191,37 @@ router.delete('/:setId/:name', async (req, res, next) => {
   }
 });
 
-// GET /api/prompts/:setId/:name/preview — Assembled prompt preview
+/**
+ * @swagger
+ * /prompts/{setId}/{name}/preview:
+ *   get:
+ *     tags: [Prompts]
+ *     summary: Get assembled prompt text preview
+ *     parameters:
+ *       - in: path
+ *         name: setId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: name
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Assembled prompt text
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 text:
+ *                   type: string
+ *                 characterCount:
+ *                   type: integer
+ */
 router.get('/:setId/:name/preview', async (req, res, next) => {
   try {
     const data = await prompt_service.get_prompt_data(req.params.setId, req.params.name);
@@ -64,7 +232,34 @@ router.get('/:setId/:name/preview', async (req, res, next) => {
   }
 });
 
-// GET /api/prompts/:setId/:name/versions — List versions
+/**
+ * @swagger
+ * /prompts/{setId}/{name}/versions:
+ *   get:
+ *     tags: [Prompts]
+ *     summary: List version history for a prompt
+ *     parameters:
+ *       - in: path
+ *         name: setId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: name
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Array of versions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/PromptVersion'
+ */
 router.get('/:setId/:name/versions', async (req, res, next) => {
   try {
     const versions = await prompt_service.list_versions(req.params.setId, req.params.name);
@@ -74,7 +269,27 @@ router.get('/:setId/:name/versions', async (req, res, next) => {
   }
 });
 
-// POST /api/prompts/versions/:id/revert — Revert to a specific version
+/**
+ * @swagger
+ * /prompts/versions/{id}/revert:
+ *   post:
+ *     tags: [Prompts]
+ *     summary: Revert a prompt to a specific version
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Reverted prompt
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Prompt'
+ */
 router.post('/versions/:id/revert', async (req, res, next) => {
   try {
     const prompt = await prompt_service.revert_to_version(req.params.id);
@@ -84,7 +299,33 @@ router.post('/versions/:id/revert', async (req, res, next) => {
   }
 });
 
-// GET /api/prompts/versions/:id — Get a specific version
+/**
+ * @swagger
+ * /prompts/versions/{id}:
+ *   get:
+ *     tags: [Prompts]
+ *     summary: Get a specific prompt version
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: The prompt version
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PromptVersion'
+ *       404:
+ *         description: Version not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/versions/:id', async (req, res, next) => {
   try {
     const version = await prompt_service.get_version(req.params.id);

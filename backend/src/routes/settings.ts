@@ -3,7 +3,21 @@ import { settings } from '../config/settings';
 
 const router = Router();
 
-// GET /api/settings/keys — API key configuration status
+/**
+ * @swagger
+ * /settings/keys:
+ *   get:
+ *     tags: [Settings]
+ *     summary: Get API key configuration status
+ *     description: Returns boolean flags indicating which API keys are configured.
+ *     responses:
+ *       200:
+ *         description: Key configuration status
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/KeysConfig'
+ */
 router.get('/keys', (_req, res) => {
   res.json({
     google_api_key: !!settings.google_api_key,
@@ -13,7 +27,33 @@ router.get('/keys', (_req, res) => {
   });
 });
 
-// PUT /api/settings/keys — Update API keys (runtime only, not persisted to .env)
+/**
+ * @swagger
+ * /settings/keys:
+ *   put:
+ *     tags: [Settings]
+ *     summary: Update API keys at runtime
+ *     description: Updates API keys in memory only — not persisted to .env file.
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               google_api_key:
+ *                 type: string
+ *               llamaparse_api_key:
+ *                 type: string
+ *               firecrawl_api_key:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Keys updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StatusResponse'
+ */
 router.put('/keys', (req, res) => {
   const { google_api_key, llamaparse_api_key, firecrawl_api_key } = req.body;
 
@@ -33,7 +73,20 @@ router.put('/keys', (req, res) => {
   res.json({ status: 'updated' });
 });
 
-// GET /api/settings/models — Available models
+/**
+ * @swagger
+ * /settings/models:
+ *   get:
+ *     tags: [Settings]
+ *     summary: Get available LLM models
+ *     responses:
+ *       200:
+ *         description: Model configuration
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ModelsConfig'
+ */
 router.get('/models', (_req, res) => {
   res.json({
     default_model: settings.default_model,
@@ -46,7 +99,25 @@ router.get('/models', (_req, res) => {
   });
 });
 
-// GET /api/settings/directories — Storage container info
+/**
+ * @swagger
+ * /settings/directories:
+ *   get:
+ *     tags: [Settings]
+ *     summary: Get Azure Storage container configuration
+ *     responses:
+ *       200:
+ *         description: Storage directory info
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 containers:
+ *                   type: object
+ *                 storage_configured:
+ *                   type: boolean
+ */
 router.get('/directories', (_req, res) => {
   res.json({
     containers: settings.containers,

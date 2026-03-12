@@ -9,7 +9,58 @@ import logger from '../utils/logging';
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024 } });
 
-// POST /api/assessment/start — Start a new assessment
+/**
+ * @swagger
+ * /assessment/start:
+ *   post:
+ *     tags: [Assessment]
+ *     summary: Start a new assessment
+ *     description: Upload financial files and start report generation in the background.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [ratio_file]
+ *             properties:
+ *               ratio_file:
+ *                 type: string
+ *                 format: binary
+ *                 description: Excel financial ratio file
+ *               pdf_files:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
+ *                 description: Audited financial statement PDFs (max 20)
+ *               report_name:
+ *                 type: string
+ *               model_choice:
+ *                 type: string
+ *               prompt_set:
+ *                 type: string
+ *                 format: uuid
+ *               website_url:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Assessment created, generation started
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                   format: uuid
+ *       400:
+ *         description: Missing ratio_file
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.post(
   '/start',
   upload.fields([
@@ -41,12 +92,55 @@ router.post(
   }
 );
 
-// GET /api/assessment/:id/logs — SSE log stream
+/**
+ * @swagger
+ * /assessment/{id}/logs:
+ *   get:
+ *     tags: [Assessment]
+ *     summary: Real-time log stream (SSE)
+ *     description: Server-Sent Events stream for assessment generation progress.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: SSE event stream
+ *         content:
+ *           text/event-stream:
+ *             schema:
+ *               type: string
+ */
 router.get('/:id/logs', (req, res) => {
   stream_sse(req.params.id, res);
 });
 
-// GET /api/assessment/:id/logs/history — Persisted log history
+/**
+ * @swagger
+ * /assessment/{id}/logs/history:
+ *   get:
+ *     tags: [Assessment]
+ *     summary: Get persisted log history
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Array of log entries
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/AssessmentLog'
+ */
 router.get('/:id/logs/history', async (req, res, next) => {
   try {
     const logs = await get_assessment_logs(req.params.id);
@@ -56,7 +150,33 @@ router.get('/:id/logs/history', async (req, res, next) => {
   }
 });
 
-// GET /api/assessment/:id/status — Assessment status
+/**
+ * @swagger
+ * /assessment/{id}/status:
+ *   get:
+ *     tags: [Assessment]
+ *     summary: Get assessment status
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Assessment status
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AssessmentStatus'
+ *       404:
+ *         description: Assessment not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/:id/status', async (req, res, next) => {
   try {
     // Try to resume from DB if not in memory
@@ -69,7 +189,38 @@ router.get('/:id/status', async (req, res, next) => {
   }
 });
 
-// GET /api/assessment/:id/sections — Get sections
+/**
+ * @swagger
+ * /assessment/{id}/sections:
+ *   get:
+ *     tags: [Assessment Sections]
+ *     summary: Get all sections for an assessment
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Assessment sections
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 sections:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/AssessmentSection'
+ *       404:
+ *         description: Assessment not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/:id/sections', async (req, res, next) => {
   try {
     await assessment_service.resume_assessment(req.params.id);
@@ -81,7 +232,56 @@ router.get('/:id/sections', async (req, res, next) => {
   }
 });
 
-// PUT /api/assessment/:id/sections/:sectionId — Save manual edit
+/**
+ * @swagger
+ * /assessment/{id}/sections/{sectionId}:
+ *   put:
+ *     tags: [Assessment Sections]
+ *     summary: Save a manual edit to a section
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: sectionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [content]
+ *             properties:
+ *               content:
+ *                 type: string
+ *                 description: Updated HTML content
+ *     responses:
+ *       200:
+ *         description: Updated section
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AssessmentSection'
+ *       400:
+ *         description: Content is required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Section not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.put('/:id/sections/:sectionId', async (req, res, next) => {
   try {
     const { content } = req.body;
@@ -95,7 +295,39 @@ router.put('/:id/sections/:sectionId', async (req, res, next) => {
   }
 });
 
-// PUT /api/assessment/:id/sections/:sectionId/approve — Approve section
+/**
+ * @swagger
+ * /assessment/{id}/sections/{sectionId}/approve:
+ *   put:
+ *     tags: [Assessment Sections]
+ *     summary: Approve a section
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: sectionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Approved section
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AssessmentSection'
+ *       404:
+ *         description: Section not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.put('/:id/sections/:sectionId/approve', async (req, res, next) => {
   try {
     const section = await assessment_service.approve_section(req.params.id, req.params.sectionId);
@@ -106,7 +338,40 @@ router.put('/:id/sections/:sectionId/approve', async (req, res, next) => {
   }
 });
 
-// PUT /api/assessment/:id/sections/:sectionId/reset — Reset section
+/**
+ * @swagger
+ * /assessment/{id}/sections/{sectionId}/reset:
+ *   put:
+ *     tags: [Assessment Sections]
+ *     summary: Reset section to initial generated content
+ *     description: Resets content to original and deactivates any active chat conversation.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: sectionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Reset section
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AssessmentSection'
+ *       404:
+ *         description: Section not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.put('/:id/sections/:sectionId/reset', async (req, res, next) => {
   try {
     const section = await assessment_service.reset_section(req.params.id, req.params.sectionId);
@@ -117,7 +382,45 @@ router.put('/:id/sections/:sectionId/reset', async (req, res, next) => {
   }
 });
 
-// GET /api/assessment/:id/sections/:sectionId/chat — Get chat messages for a section
+/**
+ * @swagger
+ * /assessment/{id}/sections/{sectionId}/chat:
+ *   get:
+ *     tags: [Assessment Sections]
+ *     summary: Get chat messages for a section
+ *     description: Returns messages from the active chat by default. Pass `all=true` to include historical chats.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: sectionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
+ *         name: all
+ *         schema:
+ *           type: string
+ *           enum: ['true']
+ *         description: Set to "true" to include historical (deactivated) chats
+ *     responses:
+ *       200:
+ *         description: Chat messages (active mode) or all chats (all mode)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 messages:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/SectionChatMessage'
+ */
 router.get('/:id/sections/:sectionId/chat', async (req, res, next) => {
   try {
     await assessment_service.resume_assessment(req.params.id);
@@ -139,7 +442,79 @@ router.get('/:id/sections/:sectionId/chat', async (req, res, next) => {
   }
 });
 
-// POST /api/assessment/:id/sections/:sectionId/ai-update — Request AI update for section
+/**
+ * @swagger
+ * /assessment/{id}/sections/{sectionId}/ai-update:
+ *   post:
+ *     tags: [Assessment Sections]
+ *     summary: Request AI update for a section
+ *     description: |
+ *       Sends an instruction to Gemini to revise the section content.
+ *       Uses multi-turn conversation — all prior messages in the active chat are included
+ *       for context. Creates an AI Proposal version that can be accepted or rejected.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: sectionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [instruction]
+ *             properties:
+ *               instruction:
+ *                 type: string
+ *                 description: User instruction for the AI
+ *               evidence_files:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
+ *                 description: Supporting evidence files (max 10)
+ *     responses:
+ *       200:
+ *         description: AI proposal with conversation history
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 proposedContent:
+ *                   type: string
+ *                   description: Proposed HTML content from AI
+ *                 versionId:
+ *                   type: string
+ *                   format: uuid
+ *                   description: ID of the created AI Proposal version
+ *                 messages:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/SectionChatMessage'
+ *                   description: Full conversation history
+ *       400:
+ *         description: Instruction is required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Assessment or section not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.post(
   '/:id/sections/:sectionId/ai-update',
   upload.array('evidence_files', 10),
@@ -231,7 +606,40 @@ router.post(
   }
 );
 
-// PUT /api/assessment/:id/sections/:sectionId/accept-ai — Accept AI proposal
+/**
+ * @swagger
+ * /assessment/{id}/sections/{sectionId}/accept-ai:
+ *   put:
+ *     tags: [Assessment Sections]
+ *     summary: Accept an AI proposal
+ *     description: Applies the pending AI proposal as the section's current content.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: sectionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Updated section
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AssessmentSection'
+ *       404:
+ *         description: No AI proposal found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.put('/:id/sections/:sectionId/accept-ai', async (req, res, next) => {
   try {
     const section = await assessment_service.accept_ai_proposal(req.params.id, req.params.sectionId);
@@ -242,7 +650,38 @@ router.put('/:id/sections/:sectionId/accept-ai', async (req, res, next) => {
   }
 });
 
-// PUT /api/assessment/:id/approve-all — Approve all sections
+/**
+ * @swagger
+ * /assessment/{id}/approve-all:
+ *   put:
+ *     tags: [Assessment]
+ *     summary: Approve all sections at once
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: All sections approved
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 sections:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/AssessmentSection'
+ *       404:
+ *         description: Assessment not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.put('/:id/approve-all', async (req, res, next) => {
   try {
     const sections = await assessment_service.approve_all(req.params.id);
@@ -253,7 +692,44 @@ router.put('/:id/approve-all', async (req, res, next) => {
   }
 });
 
-// GET /api/assessment/:id/sections/:sectionId/versions — List versions for a section
+/**
+ * @swagger
+ * /assessment/{id}/sections/{sectionId}/versions:
+ *   get:
+ *     tags: [Assessment Sections]
+ *     summary: List all versions for a section
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: sectionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Section versions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 versions:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/AssessmentSectionVersion'
+ *       404:
+ *         description: Section not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/:id/sections/:sectionId/versions', async (req, res, next) => {
   try {
     await assessment_service.resume_assessment(req.params.id);
@@ -265,7 +741,45 @@ router.get('/:id/sections/:sectionId/versions', async (req, res, next) => {
   }
 });
 
-// PUT /api/assessment/:id/sections/:sectionId/versions/:versionId/activate — Switch active version
+/**
+ * @swagger
+ * /assessment/{id}/sections/{sectionId}/versions/{versionId}/activate:
+ *   put:
+ *     tags: [Assessment Sections]
+ *     summary: Switch to a specific version
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: sectionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: path
+ *         name: versionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Section with activated version
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AssessmentSection'
+ *       404:
+ *         description: Version not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.put('/:id/sections/:sectionId/versions/:versionId/activate', async (req, res, next) => {
   try {
     await assessment_service.resume_assessment(req.params.id);
@@ -281,7 +795,28 @@ router.put('/:id/sections/:sectionId/versions/:versionId/activate', async (req, 
   }
 });
 
-// POST /api/assessment/:id/publish — Publish assessment
+/**
+ * @swagger
+ * /assessment/{id}/publish:
+ *   post:
+ *     tags: [Assessment]
+ *     summary: Publish an assessment
+ *     description: Marks the assessment as published and finalizes it.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Published
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StatusResponse'
+ */
 router.post('/:id/publish', async (req, res, next) => {
   try {
     await assessment_service.publish(req.params.id);
@@ -291,7 +826,34 @@ router.post('/:id/publish', async (req, res, next) => {
   }
 });
 
-// GET /api/assessment/:id/report/download — Generate and download report from sections
+/**
+ * @swagger
+ * /assessment/{id}/report/download:
+ *   get:
+ *     tags: [Assessment]
+ *     summary: Download assessment report as HTML
+ *     description: Generates HTML from current sections and returns as a file download.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: HTML report file
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       404:
+ *         description: Assessment not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/:id/report/download', async (req, res, next) => {
   try {
     await assessment_service.resume_assessment(req.params.id);
@@ -306,7 +868,28 @@ router.get('/:id/report/download', async (req, res, next) => {
   }
 });
 
-// DELETE /api/assessment/:id — Delete assessment
+/**
+ * @swagger
+ * /assessment/{id}:
+ *   delete:
+ *     tags: [Assessment]
+ *     summary: Delete an assessment
+ *     description: Removes the assessment, its files from Azure Storage, and all DB records.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Deleted
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StatusResponse'
+ */
 router.delete('/:id', async (req, res, next) => {
   try {
     await assessment_service.delete_assessment(req.params.id);
@@ -316,7 +899,22 @@ router.delete('/:id', async (req, res, next) => {
   }
 });
 
-// GET /api/assessment/past — List past assessments
+/**
+ * @swagger
+ * /assessment/past:
+ *   get:
+ *     tags: [Assessment]
+ *     summary: List all past assessments
+ *     responses:
+ *       200:
+ *         description: Array of assessments with files
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Assessment'
+ */
 router.get('/past', async (_req, res, next) => {
   try {
     const assessments = await assessment_service.list_past_assessments();

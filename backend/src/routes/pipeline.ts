@@ -16,7 +16,60 @@ import logger from '../utils/logging';
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024 } });
 
-// POST /api/pipeline/run — Run selected pipeline stages
+/**
+ * @swagger
+ * /pipeline/run:
+ *   post:
+ *     tags: [Pipeline]
+ *     summary: Run multi-stage processing pipeline
+ *     description: |
+ *       Starts an asynchronous pipeline with selected stages. Returns immediately with a task ID.
+ *       Monitor progress via the SSE logs endpoint.
+ *
+ *       Available stages: `parse`, `business_desc`, `generate`, `audit`, `compare`, `convert`
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [stages]
+ *             properties:
+ *               stages:
+ *                 type: string
+ *                 description: JSON array of stage names
+ *                 example: '["parse","generate","audit"]'
+ *               input_files:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
+ *                 description: Input files (Excel/PDF, max 20)
+ *               human_report:
+ *                 type: string
+ *                 format: binary
+ *                 description: Human report HTML for comparison stage
+ *               company_name:
+ *                 type: string
+ *               website_url:
+ *                 type: string
+ *               model:
+ *                 type: string
+ *               prompt_set:
+ *                 type: string
+ *                 format: uuid
+ *     responses:
+ *       202:
+ *         description: Pipeline started
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 taskId:
+ *                   type: string
+ *                   format: uuid
+ */
 router.post(
   '/run',
   upload.fields([
@@ -143,7 +196,27 @@ router.post(
   }
 );
 
-// GET /api/pipeline/:taskId/logs — SSE log stream for pipeline
+/**
+ * @swagger
+ * /pipeline/{taskId}/logs:
+ *   get:
+ *     tags: [Pipeline]
+ *     summary: Real-time pipeline log stream (SSE)
+ *     parameters:
+ *       - in: path
+ *         name: taskId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: SSE event stream
+ *         content:
+ *           text/event-stream:
+ *             schema:
+ *               type: string
+ */
 router.get('/:taskId/logs', (req, res) => {
   stream_sse(req.params.taskId, res);
 });

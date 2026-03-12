@@ -3,7 +3,22 @@ import { prompt_service } from '../services/promptService';
 
 const router = Router();
 
-// GET /api/prompt-sets — List all prompt sets
+/**
+ * @swagger
+ * /prompt-sets:
+ *   get:
+ *     tags: [Prompt Sets]
+ *     summary: List all prompt sets
+ *     responses:
+ *       200:
+ *         description: Array of prompt sets
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/PromptSet'
+ */
 router.get('/', async (_req, res, next) => {
   try {
     const sets = await prompt_service.list_prompt_sets();
@@ -13,7 +28,26 @@ router.get('/', async (_req, res, next) => {
   }
 });
 
-// GET /api/prompt-sets/default — Get the default set
+/**
+ * @swagger
+ * /prompt-sets/default:
+ *   get:
+ *     tags: [Prompt Sets]
+ *     summary: Get the default prompt set
+ *     responses:
+ *       200:
+ *         description: The default prompt set
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PromptSet'
+ *       404:
+ *         description: No default prompt set configured
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/default', async (_req, res, next) => {
   try {
     const set = await prompt_service.get_default_prompt_set();
@@ -24,7 +58,33 @@ router.get('/default', async (_req, res, next) => {
   }
 });
 
-// GET /api/prompt-sets/:id — Get a specific set
+/**
+ * @swagger
+ * /prompt-sets/{id}:
+ *   get:
+ *     tags: [Prompt Sets]
+ *     summary: Get a prompt set by ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: The prompt set
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PromptSet'
+ *       404:
+ *         description: Prompt set not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.get('/:id', async (req, res, next) => {
   try {
     const set = await prompt_service.get_prompt_set(req.params.id);
@@ -35,7 +95,38 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// POST /api/prompt-sets — Create a new set
+/**
+ * @swagger
+ * /prompt-sets:
+ *   post:
+ *     tags: [Prompt Sets]
+ *     summary: Create a new prompt set
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Created prompt set
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PromptSet'
+ *       400:
+ *         description: Name is required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.post('/', async (req, res, next) => {
   try {
     const name = req.body.name || req.body.displayName || req.body.display_name;
@@ -50,7 +141,37 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// PUT /api/prompt-sets/:id — Update a set
+/**
+ * @swagger
+ * /prompt-sets/{id}:
+ *   put:
+ *     tags: [Prompt Sets]
+ *     summary: Update a prompt set
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Updated prompt set
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PromptSet'
+ */
 router.put('/:id', async (req, res, next) => {
   try {
     const set = await prompt_service.update_prompt_set(req.params.id, req.body);
@@ -60,7 +181,43 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-// POST /api/prompt-sets/:id/clone — Clone a set
+/**
+ * @swagger
+ * /prompt-sets/{id}/clone:
+ *   post:
+ *     tags: [Prompt Sets]
+ *     summary: Clone an existing prompt set
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Cloned prompt set
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PromptSet'
+ *       400:
+ *         description: Name is required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 router.post('/:id/clone', async (req, res, next) => {
   try {
     const name = req.body.name || req.body.displayName || req.body.display_name;
@@ -74,7 +231,27 @@ router.post('/:id/clone', async (req, res, next) => {
   }
 });
 
-// PUT /api/prompt-sets/:id/default — Set as default
+/**
+ * @swagger
+ * /prompt-sets/{id}/default:
+ *   put:
+ *     tags: [Prompt Sets]
+ *     summary: Set a prompt set as the default
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Default updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StatusResponse'
+ */
 router.put('/:id/default', async (req, res, next) => {
   try {
     await prompt_service.set_default_prompt_set(req.params.id);
@@ -84,7 +261,27 @@ router.put('/:id/default', async (req, res, next) => {
   }
 });
 
-// DELETE /api/prompt-sets/:id — Delete a set
+/**
+ * @swagger
+ * /prompt-sets/{id}:
+ *   delete:
+ *     tags: [Prompt Sets]
+ *     summary: Delete a prompt set
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Deleted
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StatusResponse'
+ */
 router.delete('/:id', async (req, res, next) => {
   try {
     await prompt_service.delete_prompt_set(req.params.id);

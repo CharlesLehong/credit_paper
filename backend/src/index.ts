@@ -1,8 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
+import swaggerUi from 'swagger-ui-express';
 import { settings } from './config/settings';
 import { init_database } from './config/database';
+import { swagger_spec } from './config/swagger';
 import { error_handler } from './middleware/errorHandler';
 import { spa_fallback } from './middleware/spaFallback';
 import logger from './utils/logging';
@@ -26,6 +28,10 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 // Serve static frontend files in production
 const frontend_dist_path = path.resolve(__dirname, '../..', 'frontend', 'dist', 'frontend', 'browser');
 app.use(express.static(frontend_dist_path));
+
+// Swagger docs
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swagger_spec, { customSiteTitle: 'Cyte Credit Paper API' }));
+app.get('/api/docs.json', (_req, res) => res.json(swagger_spec));
 
 // API routes
 app.use('/api/health', health_router);
