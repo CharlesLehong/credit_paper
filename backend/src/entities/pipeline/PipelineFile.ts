@@ -27,8 +27,8 @@ export class PipelineFile {
   @Column('int', { default: 0 })
   size_bytes!: number;
 
-  @Column('varchar', { length: 500 })
-  storage_path!: string;
+  @Column('varbinary', { length: 'MAX' })
+  file_data!: Buffer;
 
   @CreateDateColumn()
   created_at!: Date;

@@ -9,7 +9,7 @@ import { audit_report } from '../core/auditor';
 import { compare_reports } from '../core/comparator';
 import { generate_business_description } from '../core/businessDesc';
 import { prompt_service } from '../services/promptService';
-import { storage_service } from '../services/storageService';
+import * as fs from 'fs';
 import { settings } from '../config/settings';
 import { get_connection } from '../config/database';
 import { Pipeline } from '../entities/pipeline';
@@ -226,7 +226,7 @@ router.post(
           logger.error(`Pipeline error: ${(err as Error).message}`);
         } finally {
           for (const p of temp_files) {
-            storage_service.cleanup_temp_file(p);
+            fs.rm(p, { force: true }, () => {});
           }
           setTimeout(() => destroy_log_queue(task_id), 60000);
         }

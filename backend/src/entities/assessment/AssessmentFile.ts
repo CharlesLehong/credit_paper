@@ -24,8 +24,8 @@ export class AssessmentFile {
   @Column('varchar', { length: 255 })
   filename!: string;
 
-  @Column('varchar', { length: 500 })
-  storage_path!: string;
+  @Column('varbinary', { length: 'MAX' })
+  file_data!: Buffer;
 
   @Column('int', { default: 0 })
   size_bytes!: number;

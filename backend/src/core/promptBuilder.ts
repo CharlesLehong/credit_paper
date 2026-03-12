@@ -1,7 +1,9 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { v4 as uuidv4 } from 'uuid';
 import { get_connection } from '../config/database';
 import { PipelineFile } from '../entities/pipeline';
-import { storage_service } from '../services/storageService';
-import { settings } from '../config/settings';
 import logger from '../utils/logging';
 
 export interface PromptData {
@@ -95,7 +97,7 @@ export function build_comparison_prompt(
 }
 
 /**
- * Load pipeline files from DB, download from Azure Blob to temp files.
+ * Load pipeline files from DB to temp files.
  * Returns array of temp file paths (both .md and .pdf files).
  */
 export async function load_pipeline_files(pipeline_id: string, file_type_id?: number): Promise<string[]> {
@@ -111,13 +113,12 @@ export async function load_pipeline_files(pipeline_id: string, file_type_id?: nu
 
     for (const file of files) {
       try {
-        const temp_path = await storage_service.download_to_temp_file(
-          settings.containers.pipeline_files,
-          file.storage_path
-        );
+        const ext = path.extname(file.filename);
+        const temp_path = path.join(os.tmpdir(), `${uuidv4()}${ext}`);
+        fs.writeFileSync(temp_path, file.file_data);
         temp_paths.push(temp_path);
       } catch (err) {
-        logger.warn(`Failed to download pipeline file ${file.filename}: ${(err as Error).message}`);
+        logger.warn(`Failed to write pipeline file ${file.filename} to temp: ${(err as Error).message}`);
       }
     }
 

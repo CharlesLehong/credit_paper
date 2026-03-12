@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { get_connection } from '../config/database';
@@ -9,7 +11,6 @@ import { generate_report } from '../core/reportGenerator';
 import { load_pipeline_files } from '../core/promptBuilder';
 import { parse_document } from '../core/parser';
 import { prompt_service } from './promptService';
-import { storage_service } from './storageService';
 import { create_log_queue, push_log, destroy_log_queue } from './logManager';
 import { settings } from '../config/settings';
 import logger from '../utils/logging';
@@ -29,7 +30,6 @@ interface CachedFile {
   id: string;
   file_type_id: number;
   filename: string;
-  storage_path: string;
   size_bytes: number;
 }
 
@@ -125,20 +125,14 @@ export class AssessmentService {
       const file_repo = conn.getRepository(AssessmentFile);
       const cached_files: CachedFile[] = [];
 
-      // Helper to upload and persist a file
+      // Helper to persist a file to DB
       const persist_file = async (file: Express.Multer.File, file_type_id: number) => {
-        const storage_path = `${id}/${file.originalname}`;
-        await storage_service.upload_file(
-          settings.containers.assessment_files,
-          storage_path,
-          file.buffer
-        );
         const record = await file_repo.save(
           file_repo.create({
             assessment_id: id,
             file_type_id,
             filename: file.originalname,
-            storage_path,
+            file_data: file.buffer,
             size_bytes: file.size,
           })
         );
@@ -146,7 +140,6 @@ export class AssessmentService {
           id: record.id,
           file_type_id,
           filename: file.originalname,
-          storage_path,
           size_bytes: file.size,
         });
       };
@@ -159,14 +152,15 @@ export class AssessmentService {
       state.files = cached_files;
       state.status_id = 2; // In-progress
 
-      // Download files to temp for processing
+      // Write files to temp for processing
       const temp_paths: string[] = [];
       for (const cf of cached_files) {
-        const temp_path = await storage_service.download_to_temp_file(
-          settings.containers.assessment_files,
-          cf.storage_path
-        );
-        temp_paths.push(temp_path);
+        const db_file = await file_repo.findOne({ where: { id: cf.id } });
+        if (db_file) {
+          const temp_path = path.join(os.tmpdir(), `${uuidv4()}${path.extname(cf.filename)}`);
+          fs.writeFileSync(temp_path, db_file.file_data);
+          temp_paths.push(temp_path);
+        }
       }
 
       // Stage 1: Parse Excel files to Markdown (Gemini doesn't accept Excel)
@@ -234,7 +228,7 @@ export class AssessmentService {
 
       // Cleanup example temp files after generation
       for (const p of example_paths) {
-        storage_service.cleanup_temp_file(p);
+        fs.rm(p, { force: true }, () => {});
       }
 
       const generation_time_ms = Date.now() - generation_start;
@@ -344,7 +338,7 @@ export class AssessmentService {
       // Cleanup temp files (originals + any generated .md files)
       const all_temp_files = new Set([...temp_paths, ...processed_paths]);
       for (const temp_path of all_temp_files) {
-        storage_service.cleanup_temp_file(temp_path);
+        fs.rm(temp_path, { force: true }, () => {});
       }
     } catch (err) {
       state.status_id = 3; // Failed
@@ -586,7 +580,6 @@ export class AssessmentService {
     destroy_log_queue(id);
 
     try {
-      await storage_service.delete_files(settings.containers.assessment_files, `${id}/`);
       await get_connection().getRepository(Assessment).delete(id);
     } catch (err) {
       logger.warn(`Cleanup failed for assessment ${id}: ${(err as Error).message}`);
@@ -650,7 +643,6 @@ export class AssessmentService {
           id: f.id,
           file_type_id: f.file_type_id,
           filename: f.filename,
-          storage_path: f.storage_path,
           size_bytes: f.size_bytes,
         })),
       });
@@ -814,14 +806,16 @@ export class AssessmentService {
       push_log(id, 'stage', JSON.stringify({ stage: 'regenerate', status: 'running' }));
       push_log(id, 'log', 'Starting report regeneration with audit feedback...');
 
-      // Download stored files from Azure Blob
+      // Write stored files from DB to temp
       const temp_paths: string[] = [];
+      const file_repo = get_connection().getRepository(AssessmentFile);
       for (const cf of state.files) {
-        const temp_path = await storage_service.download_to_temp_file(
-          settings.containers.assessment_files,
-          cf.storage_path
-        );
-        temp_paths.push(temp_path);
+        const db_file = await file_repo.findOne({ where: { id: cf.id } });
+        if (db_file) {
+          const temp_path = path.join(os.tmpdir(), `${uuidv4()}${path.extname(cf.filename)}`);
+          fs.writeFileSync(temp_path, db_file.file_data);
+          temp_paths.push(temp_path);
+        }
       }
 
       // Parse Excel files to Markdown
@@ -885,7 +879,7 @@ export class AssessmentService {
 
       // Cleanup example temp files
       for (const p of example_paths) {
-        storage_service.cleanup_temp_file(p);
+        fs.rm(p, { force: true }, () => {});
       }
 
       const generation_time_ms = Date.now() - generation_start;
@@ -1010,7 +1004,7 @@ export class AssessmentService {
       // Cleanup temp files
       const all_temp_files = new Set([...temp_paths, ...processed_paths]);
       for (const temp_path of all_temp_files) {
-        storage_service.cleanup_temp_file(temp_path);
+        fs.rm(temp_path, { force: true }, () => {});
       }
     } catch (err) {
       state.status_id = 3;

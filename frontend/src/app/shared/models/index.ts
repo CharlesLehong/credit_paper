@@ -41,7 +41,6 @@ export interface AssessmentFile {
   fileTypeId: number;
   fileType: { id: number; name: string };
   filename: string;
-  storagePath: string;
   sizeBytes: number;
   createdAt: string;
 }
@@ -169,7 +168,6 @@ export interface PipelineFile {
   fileType: PipelineFileType;
   filename: string;
   sizeBytes: number;
-  storagePath: string;
   createdAt: string;
 }
 

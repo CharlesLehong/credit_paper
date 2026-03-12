@@ -16,8 +16,8 @@ export class AssessmentComparison {
   @Column('nvarchar', { length: 'MAX' })
   content!: string;
 
-  @Column('nvarchar', { length: 500 })
-  human_report_path!: string;
+  @Column('varbinary', { length: 'MAX' })
+  human_report_data!: Buffer;
 
   @Column('nvarchar', { length: 255 })
   human_report_filename!: string;
