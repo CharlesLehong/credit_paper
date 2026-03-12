@@ -1,4 +1,5 @@
 export { Assessment } from './Assessment';
+export { AssessmentAudit } from './AssessmentAudit';
 export { AssessmentFile } from './AssessmentFile';
 export { AssessmentFileType } from './AssessmentFileType';
 export { AssessmentLog } from './AssessmentLog';

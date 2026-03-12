@@ -76,6 +76,13 @@ export interface SectionChatMessage {
   createdAt: string;
 }
 
+export interface AssessmentAudit {
+  content: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  createdAt: string;
+}
+
 export interface AssessmentStatus {
   statusId: number;
   statusName: string;

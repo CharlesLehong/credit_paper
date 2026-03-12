@@ -1,7 +1,9 @@
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { get_connection } from '../config/database';
-import { Assessment, AssessmentFile, AssessmentSection, AssessmentSectionVersion, SectionChat, SectionChatMessage } from '../entities/assessment';
+import { Assessment, AssessmentAudit, AssessmentFile, AssessmentSection, AssessmentSectionVersion, SectionChat, SectionChatMessage } from '../entities/assessment';
+import { Pipeline } from '../entities/pipeline';
+import { audit_report } from '../core/auditor';
 import { ReportSection, parse_report_html } from '../core/reportSections';
 import { generate_report } from '../core/reportGenerator';
 import { load_pipeline_files } from '../core/promptBuilder';
@@ -167,6 +169,7 @@ export class AssessmentService {
       // Stage 1: Parse Excel files to Markdown (Gemini doesn't accept Excel)
       const excel_exts = ['.xlsx', '.xlsm', '.xls'];
       const processed_paths: string[] = [];
+      let parsed_markdown = '';
 
       for (const temp_path of temp_paths) {
         const ext = path.extname(temp_path).toLowerCase();
@@ -175,6 +178,7 @@ export class AssessmentService {
           push_log(task_id, 'log', `Parsing ${path.basename(temp_path)}...`);
           try {
             const markdown = await parse_document(temp_path);
+            parsed_markdown += markdown + '\n\n';
             // Write markdown to a temp .md file
             const md_path = temp_path.replace(/\.[^.]+$/, '.md');
             const fs = await import('fs');
@@ -301,6 +305,37 @@ export class AssessmentService {
       }
 
       push_log(task_id, 'log', `Report generated with ${cached_sections.length} sections`);
+
+      // Run audit if pipeline config has audit enabled
+      if (config.pipeline_id) {
+        try {
+          const pipeline = await conn.getRepository(Pipeline).findOne({ where: { id: config.pipeline_id } });
+          if (pipeline?.audit) {
+            const prompt_set_id = config.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
+            if (prompt_set_id) {
+              const audit_criteria = await prompt_service.get_prompts_by_type(prompt_set_id, 2); // 2 = Audit
+              if (audit_criteria) {
+                push_log(task_id, 'log', 'Running audit review...');
+                const audit_result = await audit_report(task_id, gen_result.html, parsed_markdown, audit_criteria, state.model_choice);
+                const audit_repo = conn.getRepository(AssessmentAudit);
+                await audit_repo.save(audit_repo.create({
+                  assessment_id: id,
+                  content: audit_result.html_report,
+                  input_tokens: audit_result.input_tokens,
+                  output_tokens: audit_result.output_tokens,
+                }));
+                push_log(task_id, 'log', 'Audit complete');
+              } else {
+                push_log(task_id, 'log', 'Audit skipped: no audit prompts in prompt set');
+              }
+            }
+          }
+        } catch (err) {
+          logger.warn(`Audit failed for assessment ${id}: ${(err as Error).message}`);
+          push_log(task_id, 'log', `Warning: Audit failed: ${(err as Error).message}`);
+        }
+      }
+
       push_log(task_id, 'complete', JSON.stringify({ sectionCount: cached_sections.length }));
 
       // Cleanup temp files (originals + any generated .md files)

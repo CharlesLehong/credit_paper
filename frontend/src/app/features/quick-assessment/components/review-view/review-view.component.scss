@@ -30,6 +30,10 @@
   overflow-y: auto;
 }
 
+.audit-toggle {
+  padding: 0 var(--component-gap-sm);
+}
+
 .bulk-actions {
   padding: var(--component-gap-sm);
   display: flex;

@@ -5,6 +5,7 @@ import { stream_sse, get_assessment_logs } from '../services/logManager';
 import * as gemini_client from '../core/geminiClient';
 import { push_log, create_log_queue } from '../services/logManager';
 import { get_connection } from '../config/database';
+import { AssessmentAudit } from '../entities/assessment';
 import { Pipeline } from '../entities/pipeline';
 import logger from '../utils/logging';
 
@@ -906,6 +907,24 @@ router.get('/:id/report/download', async (req, res, next) => {
  *             schema:
  *               $ref: '#/components/schemas/StatusResponse'
  */
+router.get('/:id/audit', async (req, res, next) => {
+  try {
+    const audit = await get_connection().getRepository(AssessmentAudit).findOne({
+      where: { assessment_id: req.params.id },
+      order: { created_at: 'DESC' },
+    });
+    if (!audit) return res.status(404).json({ error: 'No audit found for this assessment' });
+    res.json({
+      content: audit.content,
+      inputTokens: audit.input_tokens,
+      outputTokens: audit.output_tokens,
+      createdAt: audit.created_at,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.delete('/:id', async (req, res, next) => {
   try {
     await assessment_service.delete_assessment(req.params.id);

@@ -15,6 +15,8 @@ export interface AuditResult {
   overall_score: number;
   summary: string;
   html_report: string;
+  input_tokens: number | null;
+  output_tokens: number | null;
 }
 
 /**
@@ -47,6 +49,8 @@ export async function audit_report(
     overall_score: 0,
     summary: 'Audit complete',
     html_report: extract_html(result.text),
+    input_tokens: result.usage_metadata?.prompt_tokens ?? null,
+    output_tokens: result.usage_metadata?.completion_tokens ?? null,
   };
 }
 

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  Assessment, AssessmentLog, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
+  Assessment, AssessmentAudit, AssessmentLog, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
   SectionChatMessage,
   PromptSet, Prompt, PromptVersion,
   PipelineFile,
@@ -79,6 +79,10 @@ export class ApiService {
 
   downloadAssessmentReport(id: string): Observable<Blob> {
     return this.http.get(`/api/assessment/${id}/report/download`, { responseType: 'blob' });
+  }
+
+  getAssessmentAudit(id: string): Observable<AssessmentAudit> {
+    return this.http.get<AssessmentAudit>(`/api/assessment/${id}/audit`);
   }
 
   deleteAssessment(id: string): Observable<{ status: string }> {

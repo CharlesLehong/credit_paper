@@ -8,6 +8,13 @@
       (subsectionSelected)="onSelectSubsection($event)">
     </app-section-selector>
 
+    <div class="audit-toggle">
+      <button class="my-button" [class.tertiary-color]="!showAudit" [class.action-color]="showAudit"
+              style="width:100%" (click)="toggleAudit()">
+        {{ showAudit ? 'Back to sections' : 'Audit Report' }}
+      </button>
+    </div>
+
     @if (!readonly) {
       <div class="bulk-actions">
         <button class="my-button tertiary-color" style="width:100%; margin-bottom: 8px"
@@ -24,7 +31,16 @@
 
   <!-- Center: Editor -->
   <div class="editor-col">
-    @if (selectedSection$ | async; as section) {
+    @if (showAudit) {
+      @if (auditLoading) {
+        <p class="grey-text">Loading audit report...</p>
+      } @else if (auditHtml) {
+        <app-report-preview [html]="auditHtml"></app-report-preview>
+      } @else {
+        <p class="grey-text">No audit report available for this assessment.</p>
+      }
+    } @else {
+      @if (selectedSection$ | async; as section) {
       <div class="version-toggle">
         <button class="link-button action" (click)="toggleVersions()">
           <mat-icon fontSet="material-symbols-outlined">{{ showVersions ? 'arrow_forward' : 'arrow_back' }}</mat-icon>
@@ -58,6 +74,7 @@
             <button class="my-button tertiary-color" (click)="onApprove(section.id)">APPROVE THIS SECTION</button>
           </div>
         </div>
+      }
       }
     }
   </div>

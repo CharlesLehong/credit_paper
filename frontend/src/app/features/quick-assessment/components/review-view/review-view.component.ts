@@ -12,13 +12,14 @@ import { ApiService } from '../../../../services/api.service';
 import { SectionSelectorComponent } from '../../../../shared/components/section-selector/section-selector.component';
 import { SectionEditorComponent } from '../../../../shared/components/section-editor/section-editor.component';
 import { AiUpdatePanelComponent } from '../../../../shared/components/ai-update-panel/ai-update-panel.component';
+import { ReportPreviewComponent } from '../../../../shared/components/report-preview/report-preview.component';
 
 @Component({
   selector: 'app-review-view',
   standalone: true,
   imports: [
     CommonModule, MatCardModule, MatButtonModule, MatIconModule,
-    SectionSelectorComponent, SectionEditorComponent, AiUpdatePanelComponent,
+    SectionSelectorComponent, SectionEditorComponent, AiUpdatePanelComponent, ReportPreviewComponent,
   ],
   templateUrl: './review-view.component.html',
   styleUrl: './review-view.component.scss',
@@ -36,6 +37,9 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
 
   aiLoading = false;
   showVersions = false;
+  showAudit = false;
+  auditHtml: string | null = null;
+  auditLoading = false;
   versions: AssessmentSectionVersion[] = [];
   chatMessages: SectionChatMessage[] = [];
   private currentSectionId = '';
@@ -69,6 +73,23 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
     this.showVersions = !this.showVersions;
     if (this.showVersions && this.currentSectionId) {
       this.loadVersions(this.currentSectionId);
+    }
+  }
+
+  toggleAudit(): void {
+    this.showAudit = !this.showAudit;
+    if (this.showAudit && this.auditHtml === null) {
+      this.auditLoading = true;
+      this.api.getAssessmentAudit(this.assessmentId).subscribe({
+        next: (audit) => {
+          this.auditHtml = audit.content;
+          this.auditLoading = false;
+        },
+        error: () => {
+          this.auditHtml = '';
+          this.auditLoading = false;
+        },
+      });
     }
   }
 
