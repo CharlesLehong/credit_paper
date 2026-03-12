@@ -43,6 +43,54 @@
           <mat-checkbox [(ngModel)]="form.isDefault" color="primary">Default</mat-checkbox>
         </div>
 
+        <div class="form-files-section">
+          <h4>Files</h4>
+
+          @if (editingId && formExistingFiles.length > 0) {
+            <div class="existing-files">
+              @for (f of formExistingFiles; track f.id) {
+                <div class="file-chip">
+                  <span class="file-chip-type">{{ f.fileType?.name || getFileTypeName(f.fileTypeId) }}</span>
+                  <span>{{ f.filename }}</span>
+                  <span class="file-chip-size">{{ formatBytes(f.sizeBytes) }}</span>
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="removeExistingFile(editingId!, f.id)">close</mat-icon>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="form-upload-row">
+            <mat-form-field appearance="outline" class="turnbuckle-form-field type-select">
+              <mat-label>File Type</mat-label>
+              <mat-select [(value)]="formFileTypeId">
+                @for (t of fileTypeOptions; track t.id) {
+                  <mat-option [value]="t.id">{{ t.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <app-file-uploader
+              [multiple]="true"
+              accept=".md,.pdf,.txt,.html"
+              label="Drop files or click to browse"
+              (filesSelected)="stageFormFiles($event)"
+            ></app-file-uploader>
+          </div>
+
+          @if (formStagedFiles.length > 0) {
+            <div class="staged-files">
+              @for (sf of formStagedFiles; track $index) {
+                <div class="file-chip staged">
+                  <span class="file-chip-type">{{ getFileTypeName(sf.typeId) }}</span>
+                  <span>{{ sf.file.name }}</span>
+                  <span class="file-chip-size">{{ formatBytes(sf.file.size) }}</span>
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="removeStagedFile($index)">close</mat-icon>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
         <button class="my-button action-color" [disabled]="!form.name || !form.model" (click)="save()">
           {{ editingId ? 'Update' : 'Create' }}
         </button>

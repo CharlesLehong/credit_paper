@@ -15,6 +15,70 @@
   text-align: center;
 }
 
+.form-files-section {
+  margin-bottom: var(--component-gap-sm);
+
+  h4 {
+    margin: 0 0 var(--component-gap-sm);
+  }
+}
+
+.form-upload-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--component-gap-sm);
+
+  .type-select {
+    width: 160px;
+    flex-shrink: 0;
+  }
+
+  app-file-uploader {
+    flex: 1;
+  }
+}
+
+.existing-files,
+.staged-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--component-gap-sm);
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--surface-container);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: 0.85rem;
+
+  &.staged {
+    border-style: dashed;
+  }
+
+  .file-chip-type {
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--primary-color);
+  }
+
+  .file-chip-size {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+  }
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
 .files-panel-cell {
   padding: 0 !important;
   background: var(--surface-dim);

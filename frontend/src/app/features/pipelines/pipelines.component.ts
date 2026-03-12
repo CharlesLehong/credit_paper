@@ -55,6 +55,11 @@ export class PipelinesComponent implements OnInit {
     isDefault: false,
   };
 
+  // Files staged in the form (pending upload on save)
+  formFileTypeId = 1;
+  formStagedFiles: { file: File; typeId: number }[] = [];
+  formExistingFiles: PipelineFile[] = [];
+
   constructor(private api: ApiService) {}
 
   ngOnInit(): void {
@@ -69,6 +74,9 @@ export class PipelinesComponent implements OnInit {
   openCreate(): void {
     this.editingId = null;
     this.form = { name: '', model: 'gemini-2.5-flash', audit: false, compare: false, promptSetId: '', isDefault: false };
+    this.formStagedFiles = [];
+    this.formExistingFiles = [];
+    this.formFileTypeId = 1;
     this.showForm = true;
   }
 
@@ -82,6 +90,12 @@ export class PipelinesComponent implements OnInit {
       promptSetId: p.promptSetId || '',
       isDefault: p.isDefault,
     };
+    this.formStagedFiles = [];
+    this.formFileTypeId = 1;
+    this.formExistingFiles = p.files || [];
+    if (this.formExistingFiles.length === 0) {
+      this.api.listPipelineFiles(p.id).subscribe(f => this.formExistingFiles = f);
+    }
     this.showForm = true;
   }
 
@@ -101,9 +115,59 @@ export class PipelinesComponent implements OnInit {
       ? this.api.updatePipeline(this.editingId, data)
       : this.api.createPipeline(data);
 
-    req$.subscribe(() => {
-      this.showForm = false;
-      this.load();
+    req$.subscribe(pipeline => {
+      const pipelineId = pipeline.id || this.editingId!;
+      if (this.formStagedFiles.length > 0) {
+        this.uploadStagedFiles(pipelineId, () => {
+          this.showForm = false;
+          this.load();
+        });
+      } else {
+        this.showForm = false;
+        this.load();
+      }
+    });
+  }
+
+  private uploadStagedFiles(pipelineId: string, onComplete: () => void): void {
+    // Group staged files by type
+    const byType = new Map<number, File[]>();
+    for (const sf of this.formStagedFiles) {
+      const arr = byType.get(sf.typeId) || [];
+      arr.push(sf.file);
+      byType.set(sf.typeId, arr);
+    }
+
+    const entries = Array.from(byType.entries());
+    let remaining = entries.length;
+    if (remaining === 0) { onComplete(); return; }
+
+    for (const [typeId, files] of entries) {
+      const formData = new FormData();
+      formData.append('fileTypeId', String(typeId));
+      for (const file of files) {
+        formData.append('files', file);
+      }
+      this.api.uploadPipelineFiles(pipelineId, formData).subscribe(() => {
+        remaining--;
+        if (remaining === 0) onComplete();
+      });
+    }
+  }
+
+  stageFormFiles(files: File[]): void {
+    for (const file of files) {
+      this.formStagedFiles.push({ file, typeId: this.formFileTypeId });
+    }
+  }
+
+  removeStagedFile(index: number): void {
+    this.formStagedFiles.splice(index, 1);
+  }
+
+  removeExistingFile(pipelineId: string, fileId: string): void {
+    this.api.deletePipelineFile(pipelineId, fileId).subscribe(() => {
+      this.formExistingFiles = this.formExistingFiles.filter(f => f.id !== fileId);
     });
   }
 
