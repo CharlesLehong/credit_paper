@@ -205,10 +205,10 @@ router.post(
               if (prompt_set) {
                 audit_criteria = await prompt_service.get_prompts_by_type(prompt_set, 2); // 2 = Audit
               }
-            } catch { /* use default */ }
+            } catch { /* no audit prompts found */ }
 
             if (!audit_criteria) {
-              audit_criteria = { sections: { default: 'Audit the report for accuracy and completeness.' } };
+              throw new Error('Audit stage requires Audit-type prompts in the selected prompt set. Please add audit prompts and try again.');
             }
 
             await audit_report(task_id, report_html, parsed_markdown, audit_criteria, req.body.model);
