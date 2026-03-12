@@ -3,8 +3,7 @@ import { settings } from "./settings";
 import { seed_lookup_tables } from "./seed_data";
 import { Assessment, AssessmentFile, AssessmentFileType, AssessmentLog, AssessmentStatus, ChatRole, LogEventType, SectionChat, SectionChatMessage, SectionStatus, VersionType, AssessmentSection, AssessmentSectionVersion } from "../entities/assessment";
 import { PromptSet, Prompt, PromptType, PromptSection, PromptVersion, PromptVersionSection } from "../entities/prompt";
-import { Example, ExampleFile } from "../entities/example";
-import { Pipeline } from "../entities/pipeline";
+import { Pipeline, PipelineFile, PipelineFileType } from "../entities/pipeline";
 
 let connection: Connection | null = null;
 
@@ -40,9 +39,9 @@ export async function init_database(): Promise<Connection> {
             PromptSection,
             PromptVersion,
             PromptVersionSection,
-            Example,
-            ExampleFile,
             Pipeline,
+            PipelineFile,
+            PipelineFileType,
         ],
         synchronize: settings.node_env === "development",
         logging: settings.node_env === "development",

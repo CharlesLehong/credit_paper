@@ -10,7 +10,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ApiService } from '../../services/api.service';
-import { Pipeline, PromptSet } from '../../shared/models';
+import { Pipeline, PipelineFile, PromptSet } from '../../shared/models';
+import { FileUploaderComponent } from '../../shared/components/file-uploader/file-uploader.component';
 import { DateFormatPipe } from '../../shared/pipes/date-format.pipe';
 
 @Component({
@@ -19,7 +20,7 @@ import { DateFormatPipe } from '../../shared/pipes/date-format.pipe';
   imports: [
     CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule,
-    MatTooltipModule, DateFormatPipe,
+    MatTooltipModule, DateFormatPipe, FileUploaderComponent,
   ],
   templateUrl: './pipelines.component.html',
   styleUrl: './pipelines.component.scss',
@@ -29,6 +30,21 @@ export class PipelinesComponent implements OnInit {
   promptSets: PromptSet[] = [];
   showForm = false;
   editingId: string | null = null;
+
+  // File management
+  expandedPipelineId: string | null = null;
+  pipelineFiles: PipelineFile[] = [];
+  uploadFileTypeId = 1;
+  uploadFiles: File[] = [];
+  previewContent: string | null = null;
+  previewFileId: string | null = null;
+
+  fileTypeOptions = [
+    { id: 1, name: 'Example' },
+    { id: 2, name: 'Audit' },
+    { id: 3, name: 'Prompt' },
+    { id: 4, name: 'Comparison' },
+  ];
 
   form = {
     name: '',
@@ -101,5 +117,74 @@ export class PipelinesComponent implements OnInit {
 
   deletePipeline(id: string): void {
     this.api.deletePipeline(id).subscribe(() => this.load());
+  }
+
+  toggleFiles(pipelineId: string): void {
+    if (this.expandedPipelineId === pipelineId) {
+      this.expandedPipelineId = null;
+      this.pipelineFiles = [];
+      this.previewContent = null;
+      this.previewFileId = null;
+    } else {
+      this.expandedPipelineId = pipelineId;
+      this.loadFiles(pipelineId);
+    }
+  }
+
+  loadFiles(pipelineId: string): void {
+    this.api.listPipelineFiles(pipelineId).subscribe(f => this.pipelineFiles = f);
+  }
+
+  onUploadFilesSelected(files: File[]): void {
+    this.uploadFiles = files;
+  }
+
+  uploadFilesToPipeline(): void {
+    if (!this.expandedPipelineId || this.uploadFiles.length === 0) return;
+
+    const formData = new FormData();
+    formData.append('fileTypeId', String(this.uploadFileTypeId));
+    for (const file of this.uploadFiles) {
+      formData.append('files', file);
+    }
+
+    this.api.uploadPipelineFiles(this.expandedPipelineId, formData).subscribe(() => {
+      this.uploadFiles = [];
+      this.loadFiles(this.expandedPipelineId!);
+    });
+  }
+
+  previewFile(pipelineId: string, fileId: string): void {
+    if (this.previewFileId === fileId) {
+      this.previewContent = null;
+      this.previewFileId = null;
+      return;
+    }
+    this.api.previewPipelineFile(pipelineId, fileId).subscribe(content => {
+      this.previewContent = content;
+      this.previewFileId = fileId;
+    });
+  }
+
+  deleteFile(pipelineId: string, fileId: string): void {
+    this.api.deletePipelineFile(pipelineId, fileId).subscribe(() => {
+      this.loadFiles(pipelineId);
+      if (this.previewFileId === fileId) {
+        this.previewContent = null;
+        this.previewFileId = null;
+      }
+    });
+  }
+
+  getFileTypeName(typeId: number): string {
+    return this.fileTypeOptions.find(t => t.id === typeId)?.name || 'Unknown';
+  }
+
+  formatBytes(bytes: number): string {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   }
 }

@@ -84,6 +84,7 @@
                 </td>
                 <td>{{ p.createdAt | dateFormat }}</td>
                 <td class="actions-cell">
+                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" matTooltip="Manage files" (click)="toggleFiles(p.id)">folder_open</mat-icon>
                   @if (!p.isDefault) {
                     <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" matTooltip="Set as default" (click)="setDefault(p.id)">star</mat-icon>
                   }
@@ -91,6 +92,76 @@
                   <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="deletePipeline(p.id)">delete</mat-icon>
                 </td>
               </tr>
+              @if (expandedPipelineId === p.id) {
+                <tr>
+                  <td colspan="8" class="files-panel-cell">
+                    <div class="files-panel">
+                      <h4>Files</h4>
+
+                      <div class="upload-row">
+                        <mat-form-field appearance="outline" class="turnbuckle-form-field type-select">
+                          <mat-label>File Type</mat-label>
+                          <mat-select [(value)]="uploadFileTypeId">
+                            @for (t of fileTypeOptions; track t.id) {
+                              <mat-option [value]="t.id">{{ t.name }}</mat-option>
+                            }
+                          </mat-select>
+                        </mat-form-field>
+
+                        <app-file-uploader
+                          [multiple]="true"
+                          accept=".md,.pdf,.txt,.html"
+                          label="Drop files or click to browse"
+                          (filesSelected)="onUploadFilesSelected($event)"
+                        ></app-file-uploader>
+
+                        @if (uploadFiles.length > 0) {
+                          <button class="my-button action-color" (click)="uploadFilesToPipeline()">
+                            Upload {{ uploadFiles.length }} file(s)
+                          </button>
+                        }
+                      </div>
+
+                      @if (pipelineFiles.length > 0) {
+                        <table class="files-table">
+                          <thead>
+                            <tr>
+                              <th>Filename</th>
+                              <th>Type</th>
+                              <th>Size</th>
+                              <th>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (f of pipelineFiles; track f.id) {
+                              <tr>
+                                <td>{{ f.filename }}</td>
+                                <td>{{ f.fileType?.name || getFileTypeName(f.fileTypeId) }}</td>
+                                <td>{{ formatBytes(f.sizeBytes) }}</td>
+                                <td class="actions-cell">
+                                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" matTooltip="Preview" (click)="previewFile(p.id, f.id)">visibility</mat-icon>
+                                  <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" matTooltip="Delete" (click)="deleteFile(p.id, f.id)">delete</mat-icon>
+                                </td>
+                              </tr>
+                              @if (previewFileId === f.id && previewContent) {
+                                <tr>
+                                  <td colspan="4">
+                                    <div class="markdown-preview">
+                                      <pre>{{ previewContent }}</pre>
+                                    </div>
+                                  </td>
+                                </tr>
+                              }
+                            }
+                          </tbody>
+                        </table>
+                      } @else {
+                        <p class="grey-text">No files uploaded</p>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>

@@ -4,7 +4,7 @@ import { get_connection } from '../config/database';
 import { Assessment, AssessmentFile, AssessmentSection, AssessmentSectionVersion, SectionChat, SectionChatMessage } from '../entities/assessment';
 import { ReportSection, parse_report_html } from '../core/reportSections';
 import { generate_report } from '../core/reportGenerator';
-import { load_example_files } from '../core/promptBuilder';
+import { load_pipeline_files } from '../core/promptBuilder';
 import { parse_document } from '../core/parser';
 import { prompt_service } from './promptService';
 import { storage_service } from './storageService';
@@ -53,6 +53,7 @@ export class AssessmentService {
       model_choice?: string;
       prompt_set?: string;
       website_url?: string;
+      pipeline_id?: string;
     }
   ): Promise<string> {
     const id = uuidv4();
@@ -209,7 +210,7 @@ export class AssessmentService {
       }
 
       // Load example files
-      const example_paths = await load_example_files();
+      const example_paths = config.pipeline_id ? await load_pipeline_files(config.pipeline_id, 1) : [];
       if (example_paths.length > 0) {
         push_log(task_id, 'log', `Loaded ${example_paths.length} example file(s)`);
       }

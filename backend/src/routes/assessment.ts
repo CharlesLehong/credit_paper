@@ -97,6 +97,7 @@ router.post(
         model_choice: req.body.model_choice || req.body.modelChoice || pipeline_defaults?.model,
         prompt_set: req.body.prompt_set || req.body.promptSet || pipeline_defaults?.prompt_set_id,
         website_url: req.body.website_url || req.body.websiteUrl,
+        pipeline_id: pipeline_id || pipeline_defaults?.id,
       };
 
       const id = await assessment_service.start_assessment(ratio_file, pdf_files, config);

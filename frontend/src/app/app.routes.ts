@@ -26,11 +26,7 @@ export const routes: Routes = [
     path: 'prompt-editor',
     loadComponent: () => import('./features/prompt-editor/prompt-editor.component').then(m => m.PromptEditorComponent),
   },
-  {
-    path: 'examples',
-    loadComponent: () => import('./features/examples/examples.component').then(m => m.ExamplesComponent),
-  },
-  {
+{
     path: 'version-history',
     loadComponent: () => import('./features/version-history/version-history.component').then(m => m.VersionHistoryComponent),
   },

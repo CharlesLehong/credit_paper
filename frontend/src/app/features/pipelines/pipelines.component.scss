@@ -14,3 +14,64 @@
   padding: var(--component-gap-lg);
   text-align: center;
 }
+
+.files-panel-cell {
+  padding: 0 !important;
+  background: var(--surface-dim);
+}
+
+.files-panel {
+  padding: var(--component-gap-sm) var(--component-gap-lg);
+
+  h4 {
+    margin: 0 0 var(--component-gap-sm);
+  }
+}
+
+.upload-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--component-gap-sm);
+  margin-bottom: var(--component-gap-sm);
+
+  .type-select {
+    width: 160px;
+    flex-shrink: 0;
+  }
+
+  app-file-uploader {
+    flex: 1;
+  }
+}
+
+.files-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td {
+    padding: 6px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  th {
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+}
+
+.markdown-preview {
+  max-height: 400px;
+  overflow: auto;
+  background: var(--surface-container);
+  padding: var(--component-gap-sm);
+  border-radius: 4px;
+  margin: 4px 0;
+
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 0.85rem;
+  }
+}

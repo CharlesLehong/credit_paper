@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { create_log_queue, push_log, destroy_log_queue, stream_sse } from '../services/logManager';
 import { parse_document } from '../core/parser';
 import { generate_report } from '../core/reportGenerator';
-import { load_example_files } from '../core/promptBuilder';
+import { load_pipeline_files } from '../core/promptBuilder';
 import { audit_report } from '../core/auditor';
 import { compare_reports } from '../core/comparator';
 import { generate_business_description } from '../core/businessDesc';
@@ -180,10 +180,11 @@ router.post(
             instructions = { sections: { default: 'Generate a financial condition assessment report.' } };
           }
 
-          // Load example files
-          const example_paths = await load_example_files();
+          // Load example files from pipeline
+          const pipeline_id = pipeline_defaults?.id;
+          const example_paths = pipeline_id ? await load_pipeline_files(pipeline_id, 1) : [];
           if (example_paths.length > 0) {
-            push_log(task_id, 'log', `Loaded ${example_paths.length} example file(s)`);
+            push_log(task_id, 'log', `Loaded ${example_paths.length} example file(s) from pipeline`);
             temp_files.push(...example_paths);
           }
 

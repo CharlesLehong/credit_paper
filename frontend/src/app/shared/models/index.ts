@@ -141,23 +141,22 @@ export interface PromptVersionSection {
   createdAt: string;
 }
 
-// ── Examples ──
-export interface Example {
-  id: string;
-  displayName: string;
-  createdAt: string;
-  files: ExampleFile[];
+// ── Pipeline Files ──
+export interface PipelineFileType {
+  id: number;
+  name: string;
 }
 
-export interface ExampleFile {
+export interface PipelineFile {
   id: string;
-  exampleId: string;
+  pipelineId: string;
+  fileTypeId: number;
+  fileType: PipelineFileType;
   filename: string;
-  fileType: string;
   sizeBytes: number;
   storagePath: string;
+  createdAt: string;
 }
-
 
 // ── Settings ──
 export interface KeysConfig {
@@ -196,6 +195,7 @@ export interface Pipeline {
   isDefault: boolean;
   createdBy: string;
   createdAt: string;
+  files?: PipelineFile[];
 }
 
 export interface PipelineConfig {

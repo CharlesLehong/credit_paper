@@ -38,6 +38,6 @@ export const settings = {
     containers: {
         assessment_files: "assessment-files",
         reports: "reports",
-        examples: "examples",
+        pipeline_files: "pipeline-files",
     },
 } as const;

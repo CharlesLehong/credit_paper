@@ -28,8 +28,7 @@ export class SidebarComponent {
     { label: 'Pipeline', icon: 'conversion_path', route: '/pipeline' },
     { label: 'Pipelines', icon: 'tune', route: '/pipelines' },
     { label: 'Prompt Editor', icon: 'edit_note', route: '/prompt-editor' },
-    { label: 'Examples', icon: 'school', route: '/examples' },
-    { label: 'Version History', icon: 'history', route: '/version-history' },
+{ label: 'Version History', icon: 'history', route: '/version-history' },
     { label: 'Reports', icon: 'description', route: '/reports' },
     { label: 'Settings', icon: 'settings', route: '/settings' },
   ];

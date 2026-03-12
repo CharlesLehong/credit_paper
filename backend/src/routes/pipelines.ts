@@ -1,8 +1,12 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { get_connection } from '../config/database';
-import { Pipeline } from '../entities/pipeline';
+import { Pipeline, PipelineFile, PipelineFileType } from '../entities/pipeline';
+import { storage_service } from '../services/storageService';
+import { settings } from '../config/settings';
 
 const router = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
 /**
  * @swagger
@@ -23,7 +27,7 @@ const router = Router();
 router.get('/', async (_req, res, next) => {
   try {
     const repo = get_connection().getRepository(Pipeline);
-    const pipelines = await repo.find({ relations: ['prompt_set'], order: { created_at: 'DESC' } });
+    const pipelines = await repo.find({ relations: ['prompt_set', 'files', 'files.file_type'], order: { created_at: 'DESC' } });
     res.json(pipelines);
   } catch (err) {
     next(err);
@@ -56,7 +60,7 @@ router.get('/', async (_req, res, next) => {
 router.get('/:id', async (req, res, next) => {
   try {
     const repo = get_connection().getRepository(Pipeline);
-    const pipeline = await repo.findOne({ where: { id: req.params.id }, relations: ['prompt_set'] });
+    const pipeline = await repo.findOne({ where: { id: req.params.id }, relations: ['prompt_set', 'files', 'files.file_type'] });
     if (!pipeline) return res.status(404).json({ error: 'Pipeline not found' });
     res.json(pipeline);
   } catch (err) {
@@ -242,6 +246,97 @@ router.put('/:id/default', async (req, res, next) => {
   }
 });
 
+// ── Pipeline Files ──
+
+router.post('/:id/files', upload.array('files', 20), async (req, res, next) => {
+  try {
+    const pipeline_id = req.params.id as string;
+    const files = req.files as Express.Multer.File[];
+    const file_type_id = parseInt(req.body.fileTypeId || '1', 10);
+
+    if (!files?.length) {
+      return res.status(400).json({ error: 'files are required' });
+    }
+
+    const conn = get_connection();
+    const file_repo = conn.getRepository(PipelineFile);
+
+    for (const file of files) {
+      const storage_path = `${pipeline_id}/${file_type_id}/${file.originalname}`;
+      await storage_service.upload_file(
+        settings.containers.pipeline_files,
+        storage_path,
+        file.buffer,
+        file.mimetype
+      );
+
+      await file_repo.save(
+        file_repo.create({
+          pipeline_id,
+          file_type_id,
+          filename: file.originalname,
+          size_bytes: file.size,
+          storage_path,
+        })
+      );
+    }
+
+    // Reload with relations
+    const result = await file_repo.find({ where: { pipeline_id }, relations: ['file_type'] });
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id/files', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const type_id = req.query.typeId ? parseInt(req.query.typeId as string, 10) : undefined;
+
+    const repo = get_connection().getRepository(PipelineFile);
+    const where: any = { pipeline_id: id };
+    if (type_id !== undefined) where.file_type_id = type_id;
+
+    const files = await repo.find({ where, relations: ['file_type'], order: { created_at: 'DESC' } });
+    res.json(files);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id/files/:fileId/preview', async (req, res, next) => {
+  try {
+    const repo = get_connection().getRepository(PipelineFile);
+    const file = await repo.findOne({ where: { id: req.params.fileId, pipeline_id: req.params.id } });
+    if (!file) return res.status(404).json({ error: 'File not found' });
+
+    const content = await storage_service.download_file(settings.containers.pipeline_files, file.storage_path);
+    const ext = file.filename.split('.').pop()?.toLowerCase();
+    if (ext === 'md' || ext === 'txt') {
+      res.type('text/markdown').send(content.toString('utf-8'));
+    } else {
+      res.type('application/octet-stream').send(content);
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id/files/:fileId', async (req, res, next) => {
+  try {
+    const repo = get_connection().getRepository(PipelineFile);
+    const file = await repo.findOne({ where: { id: req.params.fileId, pipeline_id: req.params.id } });
+    if (!file) return res.status(404).json({ error: 'File not found' });
+
+    await storage_service.delete_files(settings.containers.pipeline_files, file.storage_path);
+    await repo.delete(file.id);
+    res.json({ status: 'deleted' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 /**
  * @swagger
  * /pipelines/{id}:
@@ -265,8 +360,10 @@ router.put('/:id/default', async (req, res, next) => {
  */
 router.delete('/:id', async (req, res, next) => {
   try {
+    const { id } = req.params;
+    await storage_service.delete_files(settings.containers.pipeline_files, `${id}/`);
     const repo = get_connection().getRepository(Pipeline);
-    await repo.delete(req.params.id);
+    await repo.delete(id);
     res.json({ status: 'deleted' });
   } catch (err) {
     next(err);

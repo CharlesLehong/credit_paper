@@ -1,5 +1,5 @@
 import { get_connection } from '../config/database';
-import { Example } from '../entities/example';
+import { PipelineFile } from '../entities/pipeline';
 import { storage_service } from '../services/storageService';
 import { settings } from '../config/settings';
 import logger from '../utils/logging';
@@ -95,35 +95,35 @@ export function build_comparison_prompt(
 }
 
 /**
- * Load all example files from DB, download from Azure Blob to temp files.
+ * Load pipeline files from DB, download from Azure Blob to temp files.
  * Returns array of temp file paths (both .md and .pdf files).
  */
-export async function load_example_files(): Promise<string[]> {
+export async function load_pipeline_files(pipeline_id: string, file_type_id?: number): Promise<string[]> {
   try {
-    const repo = get_connection().getRepository(Example);
-    const examples = await repo.find({ relations: ['files'] });
+    const repo = get_connection().getRepository(PipelineFile);
+    const where: any = { pipeline_id };
+    if (file_type_id !== undefined) where.file_type_id = file_type_id;
+    const files = await repo.find({ where });
 
-    if (examples.length === 0) return [];
+    if (files.length === 0) return [];
 
     const temp_paths: string[] = [];
 
-    for (const example of examples) {
-      for (const file of example.files || []) {
-        try {
-          const temp_path = await storage_service.download_to_temp_file(
-            settings.containers.examples,
-            file.storage_path
-          );
-          temp_paths.push(temp_path);
-        } catch (err) {
-          logger.warn(`Failed to download example file ${file.filename}: ${(err as Error).message}`);
-        }
+    for (const file of files) {
+      try {
+        const temp_path = await storage_service.download_to_temp_file(
+          settings.containers.pipeline_files,
+          file.storage_path
+        );
+        temp_paths.push(temp_path);
+      } catch (err) {
+        logger.warn(`Failed to download pipeline file ${file.filename}: ${(err as Error).message}`);
       }
     }
 
     return temp_paths;
   } catch (err) {
-    logger.warn(`Failed to load example files: ${(err as Error).message}`);
+    logger.warn(`Failed to load pipeline files: ${(err as Error).message}`);
     return [];
   }
 }

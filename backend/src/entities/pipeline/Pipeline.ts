@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, CreateDateColumn } from 'typeorm';
 import { PromptSet } from '../prompt/PromptSet';
+import { PipelineFile } from './PipelineFile';
 
 @Entity('pipelines')
 export class Pipeline {
@@ -33,4 +34,7 @@ export class Pipeline {
 
   @CreateDateColumn()
   created_at!: Date;
+
+  @OneToMany(() => PipelineFile, f => f.pipeline)
+  files!: PipelineFile[];
 }

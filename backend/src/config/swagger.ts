@@ -16,7 +16,7 @@ const options: swaggerJsdoc.Options = {
       { name: 'Settings', description: 'Application configuration' },
       { name: 'Prompt Sets', description: 'Manage prompt set collections' },
       { name: 'Prompts', description: 'Manage individual prompts and versions' },
-      { name: 'Examples', description: 'Manage few-shot example pairs' },
+      { name: 'Pipelines', description: 'Manage saved pipeline configurations and their files' },
       { name: 'Assessment', description: 'Assessment lifecycle — create, review, approve, publish' },
       { name: 'Assessment Sections', description: 'Section editing, AI updates, and version management' },
       { name: 'Pipeline', description: 'Run multi-stage processing pipeline' },
@@ -185,27 +185,24 @@ const options: swaggerJsdoc.Options = {
             sort_order: { type: 'integer' },
           },
         },
-        Example: {
+        PipelineFile: {
           type: 'object',
           properties: {
             id: { type: 'string', format: 'uuid' },
-            display_name: { type: 'string' },
-            created_at: { type: 'string', format: 'date-time' },
-            files: {
-              type: 'array',
-              items: { $ref: '#/components/schemas/ExampleFile' },
-            },
-          },
-        },
-        ExampleFile: {
-          type: 'object',
-          properties: {
-            id: { type: 'string', format: 'uuid' },
-            example_id: { type: 'string', format: 'uuid' },
+            pipeline_id: { type: 'string', format: 'uuid' },
+            file_type_id: { type: 'integer' },
+            file_type: { $ref: '#/components/schemas/PipelineFileType' },
             filename: { type: 'string' },
-            file_type: { type: 'string' },
             size_bytes: { type: 'integer' },
             storage_path: { type: 'string' },
+            created_at: { type: 'string', format: 'date-time' },
+          },
+        },
+        PipelineFileType: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+            name: { type: 'string' },
           },
         },
         KeysConfig: {

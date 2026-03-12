@@ -5,7 +5,7 @@ import {
   Assessment, AssessmentLog, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
   SectionChatMessage,
   PromptSet, Prompt, PromptVersion,
-  Example,
+  PipelineFile,
   Pipeline,
   KeysConfig, ModelsConfig,
 } from '../shared/models';
@@ -119,6 +119,24 @@ export class ApiService {
     return this.http.put<{ status: string }>(`/api/pipelines/${id}/default`, {});
   }
 
+  // ── Pipeline Files ──
+  listPipelineFiles(pipelineId: string, typeId?: number): Observable<PipelineFile[]> {
+    const params = typeId !== undefined ? `?typeId=${typeId}` : '';
+    return this.http.get<PipelineFile[]>(`/api/pipelines/${pipelineId}/files${params}`);
+  }
+
+  uploadPipelineFiles(pipelineId: string, formData: FormData): Observable<PipelineFile[]> {
+    return this.http.post<PipelineFile[]>(`/api/pipelines/${pipelineId}/files`, formData);
+  }
+
+  previewPipelineFile(pipelineId: string, fileId: string): Observable<string> {
+    return this.http.get(`/api/pipelines/${pipelineId}/files/${fileId}/preview`, { responseType: 'text' });
+  }
+
+  deletePipelineFile(pipelineId: string, fileId: string): Observable<{ status: string }> {
+    return this.http.delete<{ status: string }>(`/api/pipelines/${pipelineId}/files/${fileId}`);
+  }
+
   // ── Prompt Sets ──
   listPromptSets(): Observable<PromptSet[]> {
     return this.http.get<PromptSet[]>('/api/prompt-sets');
@@ -184,24 +202,6 @@ export class ApiService {
   revertPromptVersion(id: string): Observable<Prompt> {
     return this.http.post<Prompt>(`/api/prompts/versions/${id}/revert`, {});
   }
-
-  // ── Examples ──
-  listExamples(): Observable<Example[]> {
-    return this.http.get<Example[]>('/api/examples');
-  }
-
-  previewExample(id: string): Observable<string> {
-    return this.http.get(`/api/examples/${id}/preview`, { responseType: 'text' });
-  }
-
-  uploadExample(formData: FormData): Observable<Example> {
-    return this.http.post<Example>('/api/examples', formData);
-  }
-
-  deleteExample(id: string): Observable<{ status: string }> {
-    return this.http.delete<{ status: string }>(`/api/examples/${id}`);
-  }
-
 
   // ── Settings ──
   getKeys(): Observable<KeysConfig> {
