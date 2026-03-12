@@ -907,6 +907,52 @@ router.get('/:id/report/download', async (req, res, next) => {
  *             schema:
  *               $ref: '#/components/schemas/StatusResponse'
  */
+/**
+ * @swagger
+ * /assessment/{id}/regenerate:
+ *   post:
+ *     tags: [Assessment]
+ *     summary: Regenerate report using audit feedback
+ *     description: |
+ *       Re-generates the assessment report by injecting the latest audit feedback into the prompt.
+ *       Deletes existing sections and creates new ones with version type "Regenerated".
+ *       If the pipeline has audit enabled, a new audit runs automatically after regeneration.
+ *       Returns a taskId for SSE log streaming.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Regeneration started
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 taskId:
+ *                   type: string
+ *                   format: uuid
+ *       404:
+ *         description: No audit found for this assessment
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post('/:id/regenerate', async (req, res, next) => {
+  try {
+    const id = await assessment_service.regenerate_with_audit(req.params.id);
+    res.json({ taskId: id });
+  } catch (err: any) {
+    if (err.status === 404) return res.status(404).json({ error: err.message });
+    next(err);
+  }
+});
+
 router.get('/:id/audit', async (req, res, next) => {
   try {
     const audit = await get_connection().getRepository(AssessmentAudit).findOne({

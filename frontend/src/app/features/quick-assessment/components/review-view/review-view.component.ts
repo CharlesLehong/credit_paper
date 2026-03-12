@@ -28,6 +28,7 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
   @Input() assessmentId = '';
   @Input() readonly = false;
   @Output() finalize = new EventEmitter<string>();
+  @Output() regenerate = new EventEmitter<string>();
 
   sections$: Observable<AssessmentSection[]>;
   selectedIndex$: Observable<number>;
@@ -219,11 +220,16 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
     this.finalize.emit(this.assessmentId);
   }
 
+  onRegenerateWithAudit(): void {
+    this.regenerate.emit(this.assessmentId);
+  }
+
   versionTypeLabel(typeId: number): string {
     switch (typeId) {
       case 1: return 'Initial';
       case 2: return 'Edit';
       case 3: return 'AI Proposal';
+      case 4: return 'Regenerated';
       default: return 'Edit';
     }
   }

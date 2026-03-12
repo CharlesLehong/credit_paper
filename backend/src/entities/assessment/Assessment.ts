@@ -51,6 +51,9 @@ export class Assessment {
   @Column('datetime', { nullable: true })
   generated_at!: Date | null;
 
+  @Column('uuid', { nullable: true })
+  pipeline_id!: string | null;
+
   @Column('datetime', { nullable: true })
   finalized_at!: Date | null;
 }

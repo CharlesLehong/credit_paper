@@ -22,6 +22,7 @@ const VERSION_TYPES = [
   { id: 1, name: 'Initial' },
   { id: 2, name: 'Edit' },
   { id: 3, name: 'AI Proposal' },
+  { id: 4, name: 'Regenerated' },
 ];
 
 const ASSESSMENT_FILE_TYPES = [

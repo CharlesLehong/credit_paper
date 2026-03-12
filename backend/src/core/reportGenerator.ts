@@ -13,6 +13,7 @@ export interface GenerateReportOptions {
   diagnostics_prompt?: PromptData;
   business_description?: string;
   model?: string;
+  audit_feedback?: string;
 }
 
 export interface GenerateReportResult {
@@ -32,6 +33,7 @@ export async function generate_report(options: GenerateReportOptions): Promise<G
     instructions,
     business_description,
     model,
+    audit_feedback,
   } = options;
 
   const all_uploaded: gemini_client.UploadedFile[] = [];
@@ -97,8 +99,12 @@ export async function generate_report(options: GenerateReportOptions): Promise<G
       parts.push({ fileData: { fileUri: file.uri, mimeType: file.mime_type } });
     }
 
-    // Prompt text last
-    parts.push({ text: prompt });
+    // Prompt text — append audit feedback if provided
+    let final_prompt = prompt;
+    if (audit_feedback) {
+      final_prompt += `\n\n## Previous Audit Feedback\nThe following is an audit review of a previous version of this report.\nAddress ALL issues identified below in your regenerated report:\n\n${audit_feedback}\n\n## Your Task\nRegenerate the report, addressing all audit feedback above.`;
+    }
+    parts.push({ text: final_prompt });
 
     const result = await gemini_client.generate_content_parts(parts, {
       model,

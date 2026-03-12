@@ -65,4 +65,16 @@ export class AssessmentEffects {
       )
     )
   );
+
+  regenerateWithAudit$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(actions.regenerateWithAudit),
+      switchMap(({ id }) =>
+        this.api.regenerateWithAudit(id).pipe(
+          map(() => actions.regenerateWithAuditSuccess()),
+          catchError(err => of(actions.setError({ error: err.message || 'Failed to regenerate' })))
+        )
+      )
+    )
+  );
 }

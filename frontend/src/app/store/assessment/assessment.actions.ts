@@ -36,5 +36,9 @@ export const loadSectionsSuccess = createAction('[Assessment] Load Sections Succ
 export const publishAssessment = createAction('[Assessment] Publish', props<{ id: string }>());
 export const publishSuccess = createAction('[Assessment] Publish Success');
 
+// Regeneration
+export const regenerateWithAudit = createAction('[Assessment] Regenerate With Audit', props<{ id: string }>());
+export const regenerateWithAuditSuccess = createAction('[Assessment] Regenerate With Audit Success');
+
 // Advance to next unapproved section
 export const advanceToNextUnapproved = createAction('[Assessment] Advance To Next Unapproved');

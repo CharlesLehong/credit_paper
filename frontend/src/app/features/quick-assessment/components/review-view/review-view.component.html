@@ -35,6 +35,13 @@
       @if (auditLoading) {
         <p class="grey-text">Loading audit report...</p>
       } @else if (auditHtml) {
+        @if (!readonly) {
+          <div style="margin-bottom: 12px">
+            <button class="my-button action-color" (click)="onRegenerateWithAudit()">
+              Regenerate with Audit Feedback
+            </button>
+          </div>
+        }
         <app-report-preview [html]="auditHtml"></app-report-preview>
       } @else {
         <p class="grey-text">No audit report available for this assessment.</p>

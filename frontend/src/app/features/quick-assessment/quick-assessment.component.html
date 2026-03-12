@@ -9,7 +9,8 @@
           <app-review-view
             [assessmentId]="assessmentId"
             [readonly]="true"
-            (finalize)="onFinalize($event)">
+            (finalize)="onFinalize($event)"
+            (regenerate)="onRegenerate($event)">
           </app-review-view>
         } @else {
           <app-complete-view
@@ -24,7 +25,8 @@
         @if ((sections$ | async)?.length) {
           <app-review-view
             [assessmentId]="assessmentId"
-            (finalize)="onFinalize($event)">
+            (finalize)="onFinalize($event)"
+            (regenerate)="onRegenerate($event)">
           </app-review-view>
         } @else {
           <app-generating-view

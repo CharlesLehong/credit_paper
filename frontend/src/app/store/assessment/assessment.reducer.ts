@@ -69,6 +69,10 @@ export const assessmentReducer = createReducer(
     ...state, statusId: 5, loading: false,
   })),
 
+  on(actions.regenerateWithAuditSuccess, (state) => ({
+    ...state, sections: [], pendingAiProposals: {},
+  })),
+
   on(actions.advanceToNextUnapproved, (state) => {
     const nextIdx = state.sections.findIndex(
       (s, i) => i > state.selectedSectionIndex && s.sectionStatusId !== 2

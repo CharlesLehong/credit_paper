@@ -81,6 +81,10 @@ export class ApiService {
     return this.http.get(`/api/assessment/${id}/report/download`, { responseType: 'blob' });
   }
 
+  regenerateWithAudit(id: string): Observable<{ taskId: string }> {
+    return this.http.post<{ taskId: string }>(`/api/assessment/${id}/regenerate`, {});
+  }
+
   getAssessmentAudit(id: string): Observable<AssessmentAudit> {
     return this.http.get<AssessmentAudit>(`/api/assessment/${id}/audit`);
   }

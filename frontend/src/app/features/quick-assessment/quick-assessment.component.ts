@@ -58,6 +58,10 @@ export class QuickAssessmentComponent implements OnInit {
     this.store.dispatch(assessmentActions.publishAssessment({ id }));
   }
 
+  onRegenerate(id: string): void {
+    this.store.dispatch(assessmentActions.regenerateWithAudit({ id }));
+  }
+
   onReset(): void {
     this.store.dispatch(assessmentActions.reset());
   }

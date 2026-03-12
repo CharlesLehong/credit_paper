@@ -40,6 +40,7 @@ const active_assessments = new Map<string, {
   model_choice: string;
   report_name: string;
   prompt_set: string;
+  pipeline_id: string | null;
   files: CachedFile[];
 }>();
 
@@ -69,6 +70,7 @@ export class AssessmentService {
       model_choice: config.model_choice || settings.default_model,
       report_name: config.report_name || 'Untitled',
       prompt_set: config.prompt_set || '',
+      pipeline_id: config.pipeline_id || null,
       files: [],
     });
 
@@ -85,6 +87,7 @@ export class AssessmentService {
           model_choice: config.model_choice || settings.default_model,
           report_name: config.report_name,
           prompt_set: config.prompt_set || '',
+          pipeline_id: config.pipeline_id || null,
           created_by: 'lehongcharles@gmail.com',
         })
       );
@@ -642,6 +645,7 @@ export class AssessmentService {
         model_choice: assessment.model_choice || settings.default_model,
         report_name: assessment.report_name || '',
         prompt_set: assessment.prompt_set || '',
+        pipeline_id: assessment.pipeline_id || null,
         files: (assessment.files || []).map(f => ({
           id: f.id,
           file_type_id: f.file_type_id,
@@ -770,6 +774,248 @@ export class AssessmentService {
       total_tokens: token_usage?.total_tokens ?? null,
     });
     return repo.save(message);
+  }
+
+  /**
+   * Regenerate the report using the latest audit feedback, then optionally re-audit.
+   */
+  async regenerate_with_audit(id: string): Promise<string> {
+    await this.resume_assessment(id);
+
+    const conn = get_connection();
+    const audit = await conn.getRepository(AssessmentAudit).findOne({
+      where: { assessment_id: id },
+      order: { created_at: 'DESC' },
+    });
+    if (!audit) throw Object.assign(new Error('No audit found for this assessment'), { status: 404 });
+
+    // Reset log queue for SSE streaming
+    destroy_log_queue(id);
+    create_log_queue(id);
+
+    // Fire-and-forget regeneration
+    this.run_regeneration(id, audit.content).catch((err) => {
+      logger.error(`Regeneration failed for ${id}: ${err.message}`);
+      push_log(id, 'error', err.message);
+      const state = active_assessments.get(id);
+      if (state) state.status_id = 3;
+      conn.getRepository(Assessment).update(id, { status_id: 3 }).catch(() => {});
+    });
+
+    return id;
+  }
+
+  private async run_regeneration(id: string, audit_html: string): Promise<void> {
+    const state = active_assessments.get(id)!;
+    const generation_start = Date.now();
+
+    try {
+      state.status_id = 2; // In-progress
+      push_log(id, 'stage', JSON.stringify({ stage: 'regenerate', status: 'running' }));
+      push_log(id, 'log', 'Starting report regeneration with audit feedback...');
+
+      // Download stored files from Azure Blob
+      const temp_paths: string[] = [];
+      for (const cf of state.files) {
+        const temp_path = await storage_service.download_to_temp_file(
+          settings.containers.assessment_files,
+          cf.storage_path
+        );
+        temp_paths.push(temp_path);
+      }
+
+      // Parse Excel files to Markdown
+      const excel_exts = ['.xlsx', '.xlsm', '.xls'];
+      const processed_paths: string[] = [];
+      let parsed_markdown = '';
+
+      for (const temp_path of temp_paths) {
+        const ext = path.extname(temp_path).toLowerCase();
+        if (excel_exts.includes(ext)) {
+          push_log(id, 'log', `Parsing ${path.basename(temp_path)}...`);
+          try {
+            const markdown = await parse_document(temp_path);
+            parsed_markdown += markdown + '\n\n';
+            const md_path = temp_path.replace(/\.[^.]+$/, '.md');
+            const fs = await import('fs');
+            fs.writeFileSync(md_path, markdown, 'utf-8');
+            processed_paths.push(md_path);
+          } catch (err) {
+            push_log(id, 'log', `Warning: Excel parse failed: ${(err as Error).message}. Skipping file.`);
+          }
+        } else {
+          processed_paths.push(temp_path);
+        }
+      }
+
+      if (processed_paths.length === 0) {
+        throw new Error('No processable files after parsing stage');
+      }
+
+      // Load prompt instructions
+      let instructions;
+      try {
+        const prompt_set_id = state.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
+        if (prompt_set_id) {
+          instructions = await prompt_service.get_prompts_by_type(prompt_set_id, 1);
+        }
+      } catch {
+        logger.warn('Could not load prompt data, using empty instructions');
+      }
+      if (!instructions) {
+        instructions = { sections: { default: 'Generate a financial condition assessment report.' } };
+      }
+
+      // Load example files if pipeline
+      const example_paths = state.pipeline_id ? await load_pipeline_files(state.pipeline_id, 1) : [];
+      if (example_paths.length > 0) {
+        push_log(id, 'log', `Loaded ${example_paths.length} example file(s)`);
+      }
+
+      // Generate report with audit feedback
+      const gen_result = await generate_report({
+        task_id: id,
+        financial_data_paths: processed_paths,
+        example_file_paths: example_paths,
+        instructions,
+        business_description: '',
+        model: state.model_choice,
+        audit_feedback: audit_html,
+      });
+
+      // Cleanup example temp files
+      for (const p of example_paths) {
+        storage_service.cleanup_temp_file(p);
+      }
+
+      const generation_time_ms = Date.now() - generation_start;
+
+      // Delete existing sections, versions, chats from DB
+      const conn = get_connection();
+      const old_section_ids = state.sections.map(s => s.id);
+      if (old_section_ids.length > 0) {
+        for (const section_id of old_section_ids) {
+          // Delete chat messages and chats
+          const chats = await conn.getRepository(SectionChat).find({ where: { section_id } });
+          for (const chat of chats) {
+            await conn.getRepository(SectionChatMessage).delete({ chat_id: chat.id });
+          }
+          await conn.getRepository(SectionChat).delete({ section_id });
+          // Delete versions
+          await conn.getRepository(AssessmentSectionVersion).delete({ section_id });
+        }
+        // Delete sections
+        await conn.getRepository(AssessmentSection).delete(old_section_ids);
+      }
+
+      // Parse new HTML into sections
+      const { sections: parsed_sections } = parse_report_html(gen_result.html);
+
+      // Create new sections and versions
+      const section_repo = conn.getRepository(AssessmentSection);
+      const version_repo = conn.getRepository(AssessmentSectionVersion);
+      const cached_sections: CachedSection[] = [];
+
+      for (const parsed of parsed_sections) {
+        const section_id = uuidv4();
+        const version_id = uuidv4();
+
+        await section_repo.save(
+          section_repo.create({
+            id: section_id,
+            assessment_id: id,
+            sort_order: parsed.index,
+            title: parsed.title,
+            content: parsed.html,
+            original_content: parsed.html,
+            section_status_id: 1,
+            active_version_id: null,
+          })
+        );
+
+        await version_repo.save(
+          version_repo.create({
+            id: version_id,
+            section_id,
+            title: parsed.title,
+            content: parsed.html,
+            version_type_id: 4, // Regenerated
+          })
+        );
+
+        await section_repo.update(section_id, { active_version_id: version_id });
+
+        cached_sections.push({
+          id: section_id,
+          sort_order: parsed.index,
+          title: parsed.title,
+          content: parsed.html,
+          original_content: parsed.html,
+          section_status_id: 1,
+          active_version_id: version_id,
+        });
+      }
+
+      // Update in-memory cache
+      state.sections = cached_sections;
+      state.pending_ai_proposals = {};
+      state.status_id = 2;
+
+      // Update DB
+      try {
+        await conn.getRepository(Assessment).update(id, {
+          status_id: 2,
+          generated_at: new Date(),
+          generation_time_ms,
+          prompt_tokens: gen_result.usage_metadata?.prompt_tokens ?? null,
+          completion_tokens: gen_result.usage_metadata?.completion_tokens ?? null,
+          total_tokens: gen_result.usage_metadata?.total_tokens ?? null,
+        });
+      } catch (err) {
+        logger.warn(`DB update failed: ${(err as Error).message}`);
+      }
+
+      push_log(id, 'log', `Report regenerated with ${cached_sections.length} sections`);
+
+      // Re-run audit if pipeline has audit enabled
+      if (state.pipeline_id) {
+        try {
+          const pipeline = await conn.getRepository(Pipeline).findOne({ where: { id: state.pipeline_id } });
+          if (pipeline?.audit) {
+            const prompt_set_id = state.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
+            if (prompt_set_id) {
+              const audit_criteria = await prompt_service.get_prompts_by_type(prompt_set_id, 2);
+              if (audit_criteria) {
+                push_log(id, 'log', 'Running audit review on regenerated report...');
+                const audit_result = await audit_report(id, gen_result.html, parsed_markdown, audit_criteria, state.model_choice);
+                const audit_repo = conn.getRepository(AssessmentAudit);
+                await audit_repo.save(audit_repo.create({
+                  assessment_id: id,
+                  content: audit_result.html_report,
+                  input_tokens: audit_result.input_tokens,
+                  output_tokens: audit_result.output_tokens,
+                }));
+                push_log(id, 'log', 'Audit complete');
+              }
+            }
+          }
+        } catch (err) {
+          logger.warn(`Audit failed for assessment ${id}: ${(err as Error).message}`);
+          push_log(id, 'log', `Warning: Audit failed: ${(err as Error).message}`);
+        }
+      }
+
+      push_log(id, 'complete', JSON.stringify({ sectionCount: cached_sections.length }));
+
+      // Cleanup temp files
+      const all_temp_files = new Set([...temp_paths, ...processed_paths]);
+      for (const temp_path of all_temp_files) {
+        storage_service.cleanup_temp_file(temp_path);
+      }
+    } catch (err) {
+      state.status_id = 3;
+      throw err;
+    }
   }
 
   async deactivate_chat(section_id: string): Promise<void> {
