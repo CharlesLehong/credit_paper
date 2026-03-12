@@ -215,16 +215,13 @@ export class AssessmentService {
         push_log(task_id, 'log', `Loaded ${example_paths.length} example file(s)`);
       }
 
-      // Combine financial data paths + example paths
-      const all_file_paths = [...processed_paths, ...example_paths];
-
       // Generate report
       const gen_result = await generate_report({
         task_id,
-        financial_data_paths: all_file_paths,
+        financial_data_paths: processed_paths,
+        example_file_paths: example_paths,
         instructions,
         business_description: '',
-        has_examples: example_paths.length > 0,
         model: state.model_choice,
       });
 

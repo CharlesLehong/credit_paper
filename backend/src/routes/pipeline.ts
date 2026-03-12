@@ -188,14 +188,12 @@ router.post(
             temp_files.push(...example_paths);
           }
 
-          const all_file_paths = [...processed_paths, ...example_paths];
-
           const gen_result = await generate_report({
             task_id,
-            financial_data_paths: all_file_paths,
+            financial_data_paths: processed_paths,
+            example_file_paths: example_paths,
             instructions,
             business_description: business_desc,
-            has_examples: example_paths.length > 0,
             model: req.body.model,
           });
           report_html = gen_result.html;

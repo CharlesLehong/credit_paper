@@ -150,6 +150,51 @@ export async function generate_content(
 }
 
 /**
+ * Generate content using Gemini with pre-built parts array.
+ * Allows callers to interleave text and file parts with explicit labels.
+ */
+export async function generate_content_parts(
+  parts: any[],
+  options?: {
+    model?: string;
+    temperature?: number;
+    max_output_tokens?: number;
+    system_instruction?: string;
+  }
+): Promise<GenerateContentResult> {
+  const client = await get_ai();
+  const model_name = options?.model || settings.default_model;
+
+  const config: any = {};
+  if (options?.temperature !== undefined) config.temperature = options.temperature;
+  if (options?.max_output_tokens) config.maxOutputTokens = options.max_output_tokens;
+  if (options?.system_instruction) config.systemInstruction = options.system_instruction;
+
+  logger.info(`Generating content (parts) with ${model_name}`);
+  const response = await client.models.generateContent({
+    model: model_name,
+    contents: [{ role: 'user', parts }],
+    config,
+  });
+
+  const text = response.text;
+  if (!text) {
+    throw new Error('Gemini returned empty response');
+  }
+
+  let usage_metadata: UsageMetadata | null = null;
+  if (response.usageMetadata) {
+    usage_metadata = {
+      prompt_tokens: response.usageMetadata.promptTokenCount ?? 0,
+      completion_tokens: response.usageMetadata.candidatesTokenCount ?? 0,
+      total_tokens: response.usageMetadata.totalTokenCount ?? 0,
+    };
+  }
+
+  return { text, usage_metadata };
+}
+
+/**
  * Generate content using Gemini with multi-turn conversation history.
  */
 export async function generate_content_multi_turn(
