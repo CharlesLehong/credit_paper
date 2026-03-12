@@ -50,7 +50,7 @@
             <div class="existing-files">
               @for (f of formExistingFiles; track f.id) {
                 <div class="file-chip">
-                  <span class="file-chip-type">{{ f.fileType?.name || getFileTypeName(f.fileTypeId) }}</span>
+                  <span class="file-chip-type">{{ f.fileType.name || getFileTypeName(f.fileTypeId) }}</span>
                   <span>{{ f.filename }}</span>
                   <span class="file-chip-size">{{ formatBytes(f.sizeBytes) }}</span>
                   <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="removeExistingFile(editingId!, f.id)">close</mat-icon>
@@ -184,7 +184,7 @@
                             @for (f of pipelineFiles; track f.id) {
                               <tr>
                                 <td>{{ f.filename }}</td>
-                                <td>{{ f.fileType?.name || getFileTypeName(f.fileTypeId) }}</td>
+                                <td>{{ f.fileType.name || getFileTypeName(f.fileTypeId) }}</td>
                                 <td>{{ formatBytes(f.sizeBytes) }}</td>
                                 <td class="actions-cell">
                                   <mat-icon fontSet="material-symbols-outlined" class="clickable icon-blue" matTooltip="Preview" (click)="previewFile(p.id, f.id)">visibility</mat-icon>
