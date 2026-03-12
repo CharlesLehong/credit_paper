@@ -15,6 +15,13 @@
       </button>
     </div>
 
+    <div class="audit-toggle">
+      <button class="my-button" [class.tertiary-color]="!showComparison" [class.action-color]="showComparison"
+              style="width:100%" (click)="toggleComparison()">
+        {{ showComparison ? 'Back to sections' : 'Compare with Human' }}
+      </button>
+    </div>
+
     @if (!readonly) {
       <div class="bulk-actions">
         <button class="my-button tertiary-color" style="width:100%; margin-bottom: 8px"
@@ -45,6 +52,27 @@
         <app-report-preview [html]="auditHtml"></app-report-preview>
       } @else {
         <p class="grey-text">No audit report available for this assessment.</p>
+      }
+    } @else if (showComparison) {
+      @if (comparisonLoading) {
+        <p class="grey-text">Loading comparison...</p>
+      } @else if (comparisonHtml) {
+        <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 12px">
+          <span class="grey-text">Compared with: <strong>{{ comparisonFilename }}</strong></span>
+          <label class="my-button tertiary-color" style="cursor: pointer; margin: 0">
+            Re-compare with new PDF
+            <input type="file" accept=".pdf" (change)="onCompareUpload($event)" hidden>
+          </label>
+        </div>
+        <app-report-preview [html]="comparisonHtml"></app-report-preview>
+      } @else {
+        <div style="text-align: center; padding: 48px 24px">
+          <p class="grey-text" style="margin-bottom: 16px">Upload a human-written PDF report to compare against the generated assessment.</p>
+          <label class="my-button action-color" style="cursor: pointer">
+            Upload PDF
+            <input type="file" accept=".pdf" (change)="onCompareUpload($event)" hidden>
+          </label>
+        </div>
       }
     } @else {
       @if (selectedSection$ | async; as section) {

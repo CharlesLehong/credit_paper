@@ -83,6 +83,14 @@ export interface AssessmentAudit {
   createdAt: string;
 }
 
+export interface AssessmentComparison {
+  content: string;
+  humanReportFilename: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  createdAt: string;
+}
+
 export interface AssessmentStatus {
   statusId: number;
   statusName: string;

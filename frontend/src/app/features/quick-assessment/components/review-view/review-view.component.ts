@@ -41,6 +41,10 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
   showAudit = false;
   auditHtml: string | null = null;
   auditLoading = false;
+  showComparison = false;
+  comparisonHtml: string | null = null;
+  comparisonLoading = false;
+  comparisonFilename: string | null = null;
   versions: AssessmentSectionVersion[] = [];
   chatMessages: SectionChatMessage[] = [];
   private currentSectionId = '';
@@ -77,8 +81,56 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
     }
   }
 
+  toggleComparison(): void {
+    this.showComparison = !this.showComparison;
+    if (this.showComparison) {
+      this.showAudit = false;
+      if (this.comparisonHtml === null) {
+        this.comparisonLoading = true;
+        this.api.getAssessmentComparison(this.assessmentId).subscribe({
+          next: (comparison) => {
+            this.comparisonHtml = comparison.content;
+            this.comparisonFilename = comparison.humanReportFilename;
+            this.comparisonLoading = false;
+          },
+          error: () => {
+            this.comparisonHtml = '';
+            this.comparisonLoading = false;
+          },
+        });
+      }
+    }
+  }
+
+  onCompareUpload(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('human_report', file);
+
+    this.comparisonLoading = true;
+    this.api.compareWithHumanReport(this.assessmentId, formData).subscribe({
+      next: (comparison) => {
+        this.comparisonHtml = comparison.content;
+        this.comparisonFilename = comparison.humanReportFilename;
+        this.comparisonLoading = false;
+      },
+      error: () => {
+        this.comparisonLoading = false;
+      },
+    });
+
+    // Reset file input so same file can be re-uploaded
+    input.value = '';
+  }
+
   toggleAudit(): void {
     this.showAudit = !this.showAudit;
+    if (this.showAudit) {
+      this.showComparison = false;
+    }
     if (this.showAudit && this.auditHtml === null) {
       this.auditLoading = true;
       this.api.getAssessmentAudit(this.assessmentId).subscribe({

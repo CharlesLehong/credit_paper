@@ -5,8 +5,14 @@ import { stream_sse, get_assessment_logs } from '../services/logManager';
 import * as gemini_client from '../core/geminiClient';
 import { push_log, create_log_queue } from '../services/logManager';
 import { get_connection } from '../config/database';
-import { AssessmentAudit } from '../entities/assessment';
+import { AssessmentAudit, AssessmentComparison } from '../entities/assessment';
 import { Pipeline } from '../entities/pipeline';
+import { compare_reports_with_pdf } from '../core/comparator';
+import { storage_service } from '../services/storageService';
+import { settings } from '../config/settings';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import logger from '../utils/logging';
 
 const router = Router();
@@ -949,6 +955,143 @@ router.post('/:id/regenerate', async (req, res, next) => {
     res.json({ taskId: id });
   } catch (err: any) {
     if (err.status === 404) return res.status(404).json({ error: err.message });
+    next(err);
+  }
+});
+
+/**
+ * @swagger
+ * /assessment/{id}/compare:
+ *   post:
+ *     tags: [Assessment]
+ *     summary: Compare assessment with a human-written PDF report
+ *     description: Uploads a human report PDF, compares it against the LLM-generated report via Gemini, and persists the result.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [human_report]
+ *             properties:
+ *               human_report:
+ *                 type: string
+ *                 format: binary
+ *                 description: Human-written report PDF
+ *               model:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Comparison result
+ *       400:
+ *         description: Missing or invalid file
+ */
+router.post(
+  '/:id/compare',
+  upload.single('human_report'),
+  async (req, res, next) => {
+    let temp_path: string | null = null;
+    try {
+      const id = req.params.id as string;
+      const file = req.file;
+
+      if (!file) return res.status(400).json({ error: 'human_report file is required' });
+      if (!file.originalname.toLowerCase().endsWith('.pdf')) {
+        return res.status(400).json({ error: 'Only PDF files are accepted' });
+      }
+
+      // Resume assessment and get LLM report HTML
+      await assessment_service.resume_assessment(id);
+      const result = await assessment_service.generate_download_html(id);
+      if (!result) return res.status(404).json({ error: 'Assessment not found or has no sections' });
+
+      // Upload PDF to Azure Blob
+      const blob_path = `${id}/comparisons/${file.originalname}`;
+      await storage_service.upload_file(
+        settings.containers.assessment_files,
+        blob_path,
+        file.buffer,
+        'application/pdf'
+      );
+
+      // Write PDF buffer to temp file for Gemini upload
+      temp_path = path.join(os.tmpdir(), `${Date.now()}-${file.originalname}`);
+      fs.writeFileSync(temp_path, file.buffer);
+
+      // Compare
+      const model = req.body.model || undefined;
+      const comparison = await compare_reports_with_pdf(id, temp_path, result.html, model);
+
+      // Persist
+      const repo = get_connection().getRepository(AssessmentComparison);
+      const entity = repo.create({
+        assessment_id: id,
+        content: comparison.html_report,
+        human_report_path: blob_path,
+        human_report_filename: file.originalname,
+        input_tokens: comparison.input_tokens,
+        output_tokens: comparison.output_tokens,
+      });
+      await repo.save(entity);
+
+      res.json({
+        content: comparison.html_report,
+        humanReportFilename: file.originalname,
+        inputTokens: comparison.input_tokens,
+        outputTokens: comparison.output_tokens,
+        createdAt: entity.created_at,
+      });
+    } catch (err) {
+      next(err);
+    } finally {
+      if (temp_path) {
+        fs.rm(temp_path, { force: true }, () => {});
+      }
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /assessment/{id}/comparison:
+ *   get:
+ *     tags: [Assessment]
+ *     summary: Get latest comparison result
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Comparison result
+ *       404:
+ *         description: No comparison found
+ */
+router.get('/:id/comparison', async (req, res, next) => {
+  try {
+    const comparison = await get_connection().getRepository(AssessmentComparison).findOne({
+      where: { assessment_id: req.params.id },
+      order: { created_at: 'DESC' },
+    });
+    if (!comparison) return res.status(404).json({ error: 'No comparison found for this assessment' });
+    res.json({
+      content: comparison.content,
+      humanReportFilename: comparison.human_report_filename,
+      inputTokens: comparison.input_tokens,
+      outputTokens: comparison.output_tokens,
+      createdAt: comparison.created_at,
+    });
+  } catch (err) {
     next(err);
   }
 });

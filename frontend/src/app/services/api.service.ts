@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  Assessment, AssessmentAudit, AssessmentLog, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
+  Assessment, AssessmentAudit, AssessmentComparison, AssessmentLog, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
   SectionChatMessage,
   PromptSet, Prompt, PromptVersion,
   PipelineFile,
@@ -87,6 +87,14 @@ export class ApiService {
 
   getAssessmentAudit(id: string): Observable<AssessmentAudit> {
     return this.http.get<AssessmentAudit>(`/api/assessment/${id}/audit`);
+  }
+
+  compareWithHumanReport(id: string, formData: FormData): Observable<AssessmentComparison> {
+    return this.http.post<AssessmentComparison>(`/api/assessment/${id}/compare`, formData);
+  }
+
+  getAssessmentComparison(id: string): Observable<AssessmentComparison> {
+    return this.http.get<AssessmentComparison>(`/api/assessment/${id}/comparison`);
   }
 
   deleteAssessment(id: string): Observable<{ status: string }> {

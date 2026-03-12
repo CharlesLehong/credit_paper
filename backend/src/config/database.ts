@@ -1,7 +1,7 @@
 import { createConnection, Connection } from "typeorm";
 import { settings } from "./settings";
 import { seed_lookup_tables } from "./seed_data";
-import { Assessment, AssessmentAudit, AssessmentFile, AssessmentFileType, AssessmentLog, AssessmentStatus, ChatRole, LogEventType, SectionChat, SectionChatMessage, SectionStatus, VersionType, AssessmentSection, AssessmentSectionVersion } from "../entities/assessment";
+import { Assessment, AssessmentAudit, AssessmentComparison, AssessmentFile, AssessmentFileType, AssessmentLog, AssessmentStatus, ChatRole, LogEventType, SectionChat, SectionChatMessage, SectionStatus, VersionType, AssessmentSection, AssessmentSectionVersion } from "../entities/assessment";
 import { PromptSet, Prompt, PromptType, PromptSection, PromptVersion, PromptVersionSection } from "../entities/prompt";
 import { Pipeline, PipelineFile, PipelineFileType } from "../entities/pipeline";
 
@@ -22,6 +22,7 @@ export async function init_database(): Promise<Connection> {
         entities: [
             Assessment,
             AssessmentAudit,
+            AssessmentComparison,
             AssessmentFile,
             AssessmentFileType,
             AssessmentLog,
