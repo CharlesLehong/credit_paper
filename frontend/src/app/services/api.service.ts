@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   Assessment, AssessmentLog, AssessmentStatus, AssessmentSection, AssessmentSectionVersion,
+  SectionChatMessage,
   PromptSet, Prompt, PromptVersion,
   Example,
   KeysConfig, ModelsConfig,
@@ -42,8 +43,13 @@ export class ApiService {
     return this.http.put<AssessmentSection>(`/api/assessment/${id}/sections/${sectionId}/reset`, {});
   }
 
-  aiUpdateSection(id: string, sectionId: string, formData: FormData): Observable<{ proposedContent: string; versionId: string }> {
-    return this.http.post<{ proposedContent: string; versionId: string }>(`/api/assessment/${id}/sections/${sectionId}/ai-update`, formData);
+  aiUpdateSection(id: string, sectionId: string, formData: FormData): Observable<{ proposedContent: string; versionId: string; messages: SectionChatMessage[] }> {
+    return this.http.post<{ proposedContent: string; versionId: string; messages: SectionChatMessage[] }>(`/api/assessment/${id}/sections/${sectionId}/ai-update`, formData);
+  }
+
+  getSectionChat(id: string, sectionId: string, all = false): Observable<{ messages: SectionChatMessage[] }> {
+    const params = all ? '?all=true' : '';
+    return this.http.get<{ messages: SectionChatMessage[] }>(`/api/assessment/${id}/sections/${sectionId}/chat${params}`);
   }
 
   acceptAiProposal(id: string, sectionId: string): Observable<AssessmentSection> {

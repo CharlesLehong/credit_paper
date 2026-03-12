@@ -1,52 +1,76 @@
 <div class="panel">
-  @if (!proposedHtml) {
-    <div class="request-form">
-      <h3>AI Section Update</h3>
-      <textarea [(ngModel)]="instruction"
-                placeholder="Describe what changes you want..."
-                rows="3"
-                class="instruction-input">
-      </textarea>
+  <h3>AI Section Update</h3>
 
-      <app-file-uploader
-        label="Attach evidence files (optional)"
-        accept=".pdf,.xlsx,.xls,.doc,.docx,.png,.jpg"
-        [multiple]="true"
-        (filesSelected)="onFilesSelected($event)">
-      </app-file-uploader>
+  <!-- Chat message list -->
+  @if (messages.length > 0) {
+    <div class="chat-messages" #chatScroll>
+      @for (msg of messages; track msg.id) {
+        <div class="chat-bubble" [class.user]="msg.chatRoleId === 1" [class.model]="msg.chatRoleId === 2">
+          <div class="bubble-role">{{ msg.chatRoleId === 1 ? 'You' : 'AI' }}</div>
+          <div class="bubble-content">
+            @if (msg.chatRoleId === 1) {
+              {{ msg.content }}
+            } @else {
+              <div class="ai-response-preview" [innerHTML]="msg.content"></div>
+            }
+          </div>
+          <div class="bubble-meta">
+            <span class="bubble-time">{{ msg.createdAt | date:'HH:mm' }}</span>
+            @if (msg.chatRoleId === 2 && msg.totalTokens) {
+              <span class="bubble-tokens">{{ msg.totalTokens }} tokens</span>
+            }
+            @if (isPendingProposal(msg)) {
+              <span class="bubble-badge pending">Pending</span>
+            } @else if (msg.chatRoleId === 2 && msg.versionId && !isPendingProposal(msg)) {
+              <span class="bubble-badge accepted">Applied</span>
+            }
+          </div>
 
-      @if (evidenceFiles.length > 0) {
-        <div class="file-list">
-          @for (file of evidenceFiles; track $index) {
-            <div class="file-item">
-              <span>{{ file.name }}</span>
-              <mat-icon fontSet="material-symbols-outlined"
-                        class="clickable icon-red"
-                        (click)="removeFile($index)">close</mat-icon>
+          <!-- Accept/Reject on pending proposal -->
+          @if (isPendingProposal(msg)) {
+            <div class="proposal-actions">
+              <button class="my-button action-color" (click)="acceptProposal.emit()">Accept Changes</button>
+              <button class="my-button tertiary-color" (click)="rejectProposal.emit()">Reject</button>
             </div>
           }
         </div>
       }
-
-      <button class="my-button action-color"
-              [disabled]="!instruction.trim() || loading"
-              (click)="submit()">
-        {{ loading ? 'Generating...' : 'Request AI Update' }}
-      </button>
-    </div>
-  } @else {
-    <mat-tab-group>
-      <mat-tab label="Current">
-        <div class="preview-tab" [innerHTML]="currentHtml"></div>
-      </mat-tab>
-      <mat-tab label="Proposed">
-        <div class="preview-tab" [innerHTML]="proposedHtml"></div>
-      </mat-tab>
-    </mat-tab-group>
-
-    <div class="proposal-actions">
-      <button class="my-button action-color" (click)="acceptProposal.emit()">Accept Changes</button>
-      <button class="my-button tertiary-color" (click)="rejectProposal.emit()">Reject</button>
     </div>
   }
+
+  <!-- Input form — always visible -->
+  <div class="request-form">
+    <textarea [(ngModel)]="instruction"
+              placeholder="Describe what changes you want..."
+              rows="3"
+              class="instruction-input"
+              (keydown.control.enter)="submit()">
+    </textarea>
+
+    <app-file-uploader
+      label="Attach evidence files (optional)"
+      accept=".pdf,.xlsx,.xls,.doc,.docx,.png,.jpg"
+      [multiple]="true"
+      (filesSelected)="onFilesSelected($event)">
+    </app-file-uploader>
+
+    @if (evidenceFiles.length > 0) {
+      <div class="file-list">
+        @for (file of evidenceFiles; track $index) {
+          <div class="file-item">
+            <span>{{ file.name }}</span>
+            <mat-icon fontSet="material-symbols-outlined"
+                      class="clickable icon-red"
+                      (click)="removeFile($index)">close</mat-icon>
+          </div>
+        }
+      </div>
+    }
+
+    <button class="my-button action-color"
+            [disabled]="!instruction.trim() || loading"
+            (click)="submit()">
+      {{ loading ? 'Generating...' : 'Send Instruction' }}
+    </button>
+  </div>
 </div>

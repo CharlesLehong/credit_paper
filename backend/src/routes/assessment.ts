@@ -117,6 +117,28 @@ router.put('/:id/sections/:sectionId/reset', async (req, res, next) => {
   }
 });
 
+// GET /api/assessment/:id/sections/:sectionId/chat — Get chat messages for a section
+router.get('/:id/sections/:sectionId/chat', async (req, res, next) => {
+  try {
+    await assessment_service.resume_assessment(req.params.id);
+    const active_only = req.query.all !== 'true';
+    const chats = await assessment_service.get_section_chats(req.params.sectionId, active_only);
+
+    if (active_only) {
+      // Return flat message list from the active chat
+      const active_chat = chats.find(c => c.is_active);
+      const messages = active_chat
+        ? (active_chat.messages || []).sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+        : [];
+      res.json({ messages });
+    } else {
+      res.json({ chats });
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /api/assessment/:id/sections/:sectionId/ai-update — Request AI update for section
 router.post(
   '/:id/sections/:sectionId/ai-update',
@@ -136,16 +158,20 @@ router.post(
       const current_section = sections_data.sections.find(s => s.id === section_id);
       if (!current_section) return res.status(404).json({ error: 'Section not found' });
 
-      // Build AI update prompt
-      let prompt = `You are editing a section of a financial assessment report. Here is the current section content:\n\n${current_section.content}\n\n`;
-      prompt += `User instruction: ${instruction}\n\n`;
-      prompt += 'Return the updated section content. Only return the content, no markdown fences.';
+      // Get or create active chat, save user message
+      const chat = await assessment_service.get_or_create_active_chat(section_id);
+      await assessment_service.save_chat_message(chat.id, 1, instruction);
+
+      // Load full chat history
+      const history = await assessment_service.get_chat_messages(chat.id);
+
+      // Build system instruction
+      const system_instruction = `You are editing a section of a financial assessment report. The current section content is:\n\n${current_section.content}\n\nReturn updated section content only, no markdown fences.`;
 
       // Upload evidence files if any
       const uploaded_files: gemini_client.UploadedFile[] = [];
       for (const file of evidence_files) {
         try {
-          // Write buffer to temp file for upload
           const os = await import('os');
           const fs_mod = await import('fs');
           const path_mod = await import('path');
@@ -159,9 +185,26 @@ router.post(
         }
       }
 
-      const result = await gemini_client.generate_content(prompt, uploaded_files.length > 0 ? uploaded_files : undefined, {
+      // Build multi-turn contents array from chat history
+      const contents: Array<{ role: 'user' | 'model'; parts: any[] }> = [];
+      for (const msg of history) {
+        const role = msg.chat_role_id === 1 ? 'user' : 'model';
+        const parts: any[] = [{ text: msg.content }];
+        contents.push({ role: role as 'user' | 'model', parts });
+      }
+
+      // Attach uploaded files to the last user message
+      if (uploaded_files.length > 0 && contents.length > 0) {
+        const last_user = contents[contents.length - 1];
+        for (const file of uploaded_files) {
+          last_user.parts.unshift({ fileData: { fileUri: file.uri, mimeType: file.mime_type } });
+        }
+      }
+
+      const result = await gemini_client.generate_content_multi_turn(contents, {
         temperature: 0.2,
         max_output_tokens: 16384,
+        system_instruction,
       });
 
       // Cleanup uploaded files
@@ -173,7 +216,15 @@ router.post(
       const clean_content = result.text.replace(/```html\s*/g, '').replace(/```\s*/g, '').trim();
       const version_id = await assessment_service.set_ai_proposal(id, section_id, clean_content);
 
-      res.json({ proposedContent: clean_content, versionId: version_id });
+      // Save model message with version link and token usage
+      const model_message = await assessment_service.save_chat_message(
+        chat.id, 2, clean_content, version_id, result.usage_metadata
+      );
+
+      // Load updated messages for response
+      const updated_messages = await assessment_service.get_chat_messages(chat.id);
+
+      res.json({ proposedContent: clean_content, versionId: version_id, messages: updated_messages });
     } catch (err) {
       next(err);
     }

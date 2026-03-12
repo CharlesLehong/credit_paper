@@ -56,10 +56,24 @@ export interface AssessmentLog {
   createdAt: string;
 }
 
-export interface ChatMessage {
-  role: 'user' | 'assistant';
+export interface SectionChat {
+  id: string;
+  sectionId: string;
+  isActive: boolean;
+  createdAt: string;
+  messages: SectionChatMessage[];
+}
+
+export interface SectionChatMessage {
+  id: string;
+  chatId: string;
+  chatRoleId: number;  // 1=User, 2=Model
   content: string;
-  timestamp: string;
+  versionId: string | null;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalTokens: number | null;
+  createdAt: string;
 }
 
 export interface AssessmentStatus {

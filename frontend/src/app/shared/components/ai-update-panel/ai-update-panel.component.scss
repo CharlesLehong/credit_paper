@@ -6,6 +6,88 @@
   gap: var(--component-gap-ssm);
 }
 
+.chat-messages {
+  max-height: 400px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--component-gap-ssm);
+  padding: var(--component-gap-ssm) 0;
+}
+
+.chat-bubble {
+  max-width: 85%;
+  padding: var(--component-gap-ssm);
+  font-size: var(--smaller-font-size);
+
+  &.user {
+    align-self: flex-end;
+    background: var(--cl-block-accent-color);
+    border: 1px solid var(--cl-primary-border-color);
+  }
+
+  &.model {
+    align-self: flex-start;
+    background: var(--cl-card-background-color);
+    border: 1px solid var(--cl-primary-border-color);
+  }
+}
+
+.bubble-role {
+  font-weight: 600;
+  font-size: var(--smallest-font-size);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+  color: var(--cl-secondary-text-color);
+}
+
+.bubble-content {
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.ai-response-preview {
+  max-height: 150px;
+  overflow-y: auto;
+
+  ::ng-deep {
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+  }
+}
+
+.bubble-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--component-gap-ssm);
+  margin-top: 6px;
+  font-size: var(--smallest-font-size);
+  color: var(--cl-secondary-text-color);
+}
+
+.bubble-badge {
+  padding: 1px 6px;
+  font-size: var(--smallest-font-size);
+  font-weight: 600;
+
+  &.pending {
+    background: var(--warning-background-color, #fff3cd);
+    color: var(--warning-text-color, #856404);
+  }
+
+  &.accepted {
+    background: var(--success-background-color, #d4edda);
+    color: var(--success-text-color, #155724);
+  }
+}
+
+.proposal-actions {
+  display: flex;
+  gap: var(--component-gap-ssm);
+  margin-top: var(--component-gap-ssm);
+}
+
 .request-form {
   display: grid;
   gap: var(--component-gap-ssm);
@@ -33,21 +115,4 @@
   padding: var(--component-gap-xsm) var(--component-gap-ssm);
   background: var(--cl-block-accent-color);
   font-size: var(--smaller-font-size);
-}
-
-.preview-tab {
-  padding: var(--component-gap-sm);
-  max-height: 300px;
-  overflow-y: auto;
-
-  ::ng-deep {
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border: 1px solid #ddd; padding: 8px; }
-  }
-}
-
-.proposal-actions {
-  display: flex;
-  gap: var(--component-gap-ssm);
-  justify-content: flex-end;
 }

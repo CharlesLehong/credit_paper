@@ -1,7 +1,7 @@
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { get_connection } from '../config/database';
-import { Assessment, AssessmentFile, AssessmentSection, AssessmentSectionVersion } from '../entities/assessment';
+import { Assessment, AssessmentFile, AssessmentSection, AssessmentSectionVersion, SectionChat, SectionChatMessage } from '../entities/assessment';
 import { ReportSection, parse_report_html } from '../core/reportSections';
 import { generate_report } from '../core/reportGenerator';
 import { parse_document } from '../core/parser';
@@ -401,6 +401,9 @@ export class AssessmentService {
       active_version_id: section.active_version_id,
     });
 
+    // Deactivate any active chat for this section
+    await this.deactivate_chat(section_id);
+
     return section;
   }
 
@@ -663,6 +666,69 @@ export class AssessmentService {
     });
 
     return section;
+  }
+  // ── Chat Methods ──
+
+  async get_or_create_active_chat(section_id: string): Promise<SectionChat> {
+    const conn = get_connection();
+    const chat_repo = conn.getRepository(SectionChat);
+
+    const active = await chat_repo.findOne({
+      where: { section_id, is_active: true },
+    });
+    if (active) return active;
+
+    const chat = chat_repo.create({ section_id, is_active: true });
+    return chat_repo.save(chat);
+  }
+
+  async get_chat_messages(chat_id: string): Promise<SectionChatMessage[]> {
+    const conn = get_connection();
+    return conn.getRepository(SectionChatMessage).find({
+      where: { chat_id },
+      order: { created_at: 'ASC' },
+    });
+  }
+
+  async get_section_chats(section_id: string, active_only: boolean = true): Promise<SectionChat[]> {
+    const conn = get_connection();
+    const where: any = { section_id };
+    if (active_only) where.is_active = true;
+
+    return conn.getRepository(SectionChat).find({
+      where,
+      relations: ['messages'],
+      order: { created_at: 'DESC' },
+    });
+  }
+
+  async save_chat_message(
+    chat_id: string,
+    chat_role_id: number,
+    content: string,
+    version_id?: string | null,
+    token_usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | null
+  ): Promise<SectionChatMessage> {
+    const conn = get_connection();
+    const repo = conn.getRepository(SectionChatMessage);
+    const message = repo.create({
+      chat_id,
+      chat_role_id,
+      content,
+      version_id: version_id ?? null,
+      prompt_tokens: token_usage?.prompt_tokens ?? null,
+      completion_tokens: token_usage?.completion_tokens ?? null,
+      total_tokens: token_usage?.total_tokens ?? null,
+    });
+    return repo.save(message);
+  }
+
+  async deactivate_chat(section_id: string): Promise<void> {
+    const conn = get_connection();
+    await conn.getRepository(SectionChat).update(
+      { section_id, is_active: true },
+      { is_active: false }
+    );
   }
 }
 

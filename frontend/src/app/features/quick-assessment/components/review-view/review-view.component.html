@@ -46,6 +46,7 @@
           [currentHtml]="section.content"
           [proposedHtml]="(currentAiProposal$ | async)"
           [loading]="aiLoading"
+          [messages]="chatMessages"
           (requestUpdate)="onAiUpdate(section.id, $event)"
           (acceptProposal)="onAcceptAi(section.id)"
           (rejectProposal)="onRejectAi(section.id)">

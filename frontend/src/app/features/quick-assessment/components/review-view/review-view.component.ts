@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Store } from '@ngrx/store';
 import { Observable, Subscription } from 'rxjs';
-import { AssessmentSection, AssessmentSectionVersion } from '../../../../shared/models';
+import { AssessmentSection, AssessmentSectionVersion, SectionChatMessage } from '../../../../shared/models';
 import * as assessmentActions from '../../../../store/assessment/assessment.actions';
 import * as assessmentSelectors from '../../../../store/assessment/assessment.selectors';
 import { ApiService } from '../../../../services/api.service';
@@ -37,6 +37,7 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
   aiLoading = false;
   showVersions = false;
   versions: AssessmentSectionVersion[] = [];
+  chatMessages: SectionChatMessage[] = [];
   private currentSectionId = '';
   private sectionSub!: Subscription;
 
@@ -52,6 +53,7 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
     this.sectionSub = this.selectedSection$.subscribe(section => {
       if (section && section.id !== this.currentSectionId) {
         this.currentSectionId = section.id;
+        this.loadChat(section.id);
         if (this.showVersions) {
           this.loadVersions(section.id);
         }
@@ -68,6 +70,13 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
     if (this.showVersions && this.currentSectionId) {
       this.loadVersions(this.currentSectionId);
     }
+  }
+
+  private loadChat(sectionId: string): void {
+    this.api.getSectionChat(this.assessmentId, sectionId).subscribe({
+      next: ({ messages }) => this.chatMessages = messages,
+      error: () => this.chatMessages = [],
+    });
   }
 
   private loadVersions(sectionId: string): void {
@@ -102,6 +111,7 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
     this.api.resetSection(this.assessmentId, sectionId).subscribe(section => {
       this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
       this.store.dispatch(assessmentActions.updateSectionStatus({ sectionId, sectionStatusId: 1 }));
+      this.chatMessages = [];
       if (this.showVersions) {
         this.loadVersions(sectionId);
       }
@@ -126,8 +136,11 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
 
     this.aiLoading = true;
     this.api.aiUpdateSection(this.assessmentId, sectionId, formData).subscribe({
-      next: ({ proposedContent }) => {
+      next: ({ proposedContent, messages }) => {
         this.store.dispatch(assessmentActions.setAiProposal({ sectionId, content: proposedContent }));
+        if (messages) {
+          this.chatMessages = messages;
+        }
         this.aiLoading = false;
       },
       error: () => { this.aiLoading = false; },
@@ -138,6 +151,7 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
     this.api.acceptAiProposal(this.assessmentId, sectionId).subscribe(section => {
       this.store.dispatch(assessmentActions.updateSectionContent({ sectionId, content: section.content }));
       this.store.dispatch(assessmentActions.clearAiProposal({ sectionId }));
+      this.loadChat(sectionId);
       if (this.showVersions) {
         this.loadVersions(sectionId);
       }
@@ -146,6 +160,7 @@ export class ReviewViewComponent implements OnInit, OnDestroy {
 
   onRejectAi(sectionId: string): void {
     this.store.dispatch(assessmentActions.clearAiProposal({ sectionId }));
+    this.loadChat(sectionId);
   }
 
   approveAll(): void {

@@ -1,7 +1,7 @@
 import { createConnection, Connection } from "typeorm";
 import { settings } from "./settings";
 import { seed_lookup_tables } from "./seed_data";
-import { Assessment, AssessmentFile, AssessmentFileType, AssessmentLog, AssessmentStatus, LogEventType, SectionStatus, VersionType, AssessmentSection, AssessmentSectionVersion } from "../entities/assessment";
+import { Assessment, AssessmentFile, AssessmentFileType, AssessmentLog, AssessmentStatus, ChatRole, LogEventType, SectionChat, SectionChatMessage, SectionStatus, VersionType, AssessmentSection, AssessmentSectionVersion } from "../entities/assessment";
 import { PromptSet, Prompt, PromptSection, PromptVersion, PromptVersionSection } from "../entities/prompt";
 import { Example, ExampleFile } from "../entities/example";
 
@@ -25,7 +25,10 @@ export async function init_database(): Promise<Connection> {
             AssessmentFileType,
             AssessmentLog,
             AssessmentStatus,
+            ChatRole,
             LogEventType,
+            SectionChat,
+            SectionChatMessage,
             SectionStatus,
             VersionType,
             AssessmentSection,
