@@ -7,7 +7,6 @@ import { generate_report } from '../core/reportGenerator';
 import { load_example_files } from '../core/promptBuilder';
 import { audit_report } from '../core/auditor';
 import { compare_reports } from '../core/comparator';
-import { html_to_json } from '../core/converter';
 import { generate_business_description } from '../core/businessDesc';
 import { prompt_service } from '../services/promptService';
 import { storage_service } from '../services/storageService';
@@ -27,7 +26,8 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100
  *       Starts an asynchronous pipeline with selected stages. Returns immediately with a task ID.
  *       Monitor progress via the SSE logs endpoint.
  *
- *       Available stages: `parse`, `business_desc`, `generate`, `audit`, `compare`, `convert`
+ *       Core stages (parse, business_desc, generate) always run.
+ *       Optional stages: `audit`, `compare`
  *     requestBody:
  *       required: true
  *       content:
@@ -90,84 +90,95 @@ router.post(
       // Return task ID immediately, process in background
       res.status(202).json({ taskId: task_id });
 
-      // Run pipeline stages sequentially in background
+      // Run pipeline in background
       (async () => {
+        const temp_files: string[] = [];
         try {
+          const fs = await import('fs');
+          const os = await import('os');
+          const path = await import('path');
           let parsed_markdown = '';
-          let business_desc = '';
           let report_html = '';
-          let audit_html = '';
 
-          // Stage 1: Parse
-          if (stages.includes('parse') && input_files.length > 0) {
-            push_log(task_id, 'stage', JSON.stringify({ stage: 'parse', status: 'running' }));
-            for (const file of input_files) {
+          // ── Stage 1: Parse (always runs) ──
+          push_log(task_id, 'stage', JSON.stringify({ stage: 'parse', status: 'running' }));
+          const processed_paths: string[] = [];
+          const excel_exts = ['.xlsx', '.xlsm', '.xls'];
+
+          for (const file of input_files) {
+            const temp_path = path.join(os.tmpdir(), `${uuidv4()}-${file.originalname}`);
+            fs.writeFileSync(temp_path, file.buffer);
+            temp_files.push(temp_path);
+
+            const ext = path.extname(file.originalname).toLowerCase();
+            if (excel_exts.includes(ext)) {
               push_log(task_id, 'log', `Parsing ${file.originalname}...`);
-              // Write to temp file
-              const fs = await import('fs');
-              const os = await import('os');
-              const path = await import('path');
-              const temp_path = path.join(os.tmpdir(), `${uuidv4()}-${file.originalname}`);
-              fs.writeFileSync(temp_path, file.buffer);
-
               const md = await parse_document(temp_path);
+              const md_path = temp_path.replace(/\.[^.]+$/, '.md');
+              fs.writeFileSync(md_path, md, 'utf-8');
+              processed_paths.push(md_path);
+              temp_files.push(md_path);
               parsed_markdown += `\n\n# ${file.originalname}\n\n${md}`;
-              fs.rmSync(temp_path, { force: true });
               push_log(task_id, 'log', `Parsed ${file.originalname}: ${md.length} chars`);
+            } else {
+              processed_paths.push(temp_path);
+              push_log(task_id, 'log', `Added ${file.originalname}`);
             }
-            push_log(task_id, 'stage', JSON.stringify({ stage: 'parse', status: 'complete' }));
           }
 
-          // Stage 2: Business Description
-          if (stages.includes('business_desc')) {
-            const company_name = req.body.company_name || 'Unknown Company';
-            const website_url = req.body.website_url || '';
+          if (processed_paths.length === 0) {
+            throw new Error('No processable files after parsing stage');
+          }
+          push_log(task_id, 'stage', JSON.stringify({ stage: 'parse', status: 'complete' }));
+
+          // ── Stage 2: Business Description (always runs) ──
+          let business_desc = '';
+          const company_name = req.body.company_name || '';
+          const website_url = req.body.website_url || '';
+          if (company_name || website_url) {
             business_desc = await generate_business_description(
-              task_id, company_name, website_url, req.body.model
+              task_id, company_name || 'Unknown Company', website_url, req.body.model
             );
+          } else {
+            push_log(task_id, 'log', 'No company info provided, skipping business description');
           }
 
-          // Stage 3: Generate Report
-          if (stages.includes('generate')) {
-            const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
-            let instructions;
-            try {
-              if (prompt_set) {
-                instructions = await prompt_service.get_prompts_by_type(prompt_set, 1); // 1 = Assessment
-              }
-            } catch { /* use default */ }
-
-            if (!instructions) {
-              instructions = { sections: { default: 'Generate a financial condition assessment report.' } };
+          // ── Stage 3: Generate Report (always runs) ──
+          const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
+          let instructions;
+          try {
+            if (prompt_set) {
+              instructions = await prompt_service.get_prompts_by_type(prompt_set, 1); // 1 = Assessment
             }
+          } catch { /* use default */ }
 
-            // Load example files
-            const example_paths = await load_example_files();
-            if (example_paths.length > 0) {
-              push_log(task_id, 'log', `Loaded ${example_paths.length} example file(s)`);
-            }
-
-            const gen_result = await generate_report({
-              task_id,
-              financial_data_paths: example_paths,
-              instructions,
-              business_description: business_desc,
-              has_examples: example_paths.length > 0,
-              model: req.body.model,
-            });
-            report_html = gen_result.html;
-
-            // Cleanup example temp files
-            for (const p of example_paths) {
-              storage_service.cleanup_temp_file(p);
-            }
+          if (!instructions) {
+            instructions = { sections: { default: 'Generate a financial condition assessment report.' } };
           }
 
-          // Stage 4: Audit
+          // Load example files
+          const example_paths = await load_example_files();
+          if (example_paths.length > 0) {
+            push_log(task_id, 'log', `Loaded ${example_paths.length} example file(s)`);
+            temp_files.push(...example_paths);
+          }
+
+          const all_file_paths = [...processed_paths, ...example_paths];
+
+          const gen_result = await generate_report({
+            task_id,
+            financial_data_paths: all_file_paths,
+            instructions,
+            business_description: business_desc,
+            has_examples: example_paths.length > 0,
+            model: req.body.model,
+          });
+          report_html = gen_result.html;
+
+          // ── Stage 4: Audit (optional) ──
           if (stages.includes('audit') && report_html) {
             let audit_criteria;
             try {
-              const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
               if (prompt_set) {
                 audit_criteria = await prompt_service.get_prompts_by_type(prompt_set, 2); // 2 = Audit
               }
@@ -177,22 +188,13 @@ router.post(
               audit_criteria = { sections: { default: 'Audit the report for accuracy and completeness.' } };
             }
 
-            const result = await audit_report(task_id, report_html, parsed_markdown, audit_criteria, req.body.model);
-            audit_html = result.html_report;
+            await audit_report(task_id, report_html, parsed_markdown, audit_criteria, req.body.model);
           }
 
-          // Stage 5: Compare
+          // ── Stage 5: Compare (optional) ──
           if (stages.includes('compare') && report_html && human_report) {
             const human_html = human_report.buffer.toString('utf-8');
             await compare_reports(task_id, human_html, report_html, req.body.model);
-          }
-
-          // Stage 6: Convert
-          if (stages.includes('convert') && report_html) {
-            push_log(task_id, 'stage', JSON.stringify({ stage: 'convert', status: 'running' }));
-            const json = html_to_json(report_html);
-            push_log(task_id, 'log', `Converted to JSON: ${json.sections.length} sections`);
-            push_log(task_id, 'stage', JSON.stringify({ stage: 'convert', status: 'complete' }));
           }
 
           push_log(task_id, 'complete', 'Pipeline finished');
@@ -200,6 +202,9 @@ router.post(
           push_log(task_id, 'error', (err as Error).message);
           logger.error(`Pipeline error: ${(err as Error).message}`);
         } finally {
+          for (const p of temp_files) {
+            storage_service.cleanup_temp_file(p);
+          }
           setTimeout(() => destroy_log_queue(task_id), 60000);
         }
       })();

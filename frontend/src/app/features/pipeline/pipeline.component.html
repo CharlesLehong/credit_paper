@@ -6,14 +6,24 @@
     <mat-card>
       <div card-header><h3>Configuration</h3></div>
       <div card-body>
-        <h3>Stages</h3>
-        <div class="stages-grid">
-          @for (stage of stages; track stage.id) {
-            <mat-checkbox [(ngModel)]="stage.checked" color="primary">
-              {{ stage.label }}
-            </mat-checkbox>
-          }
-        </div>
+        <h3>Input Files</h3>
+        <app-file-uploader
+          label="Drop Excel/PDF files here"
+          accept=".xlsx,.xls,.xlsm,.pdf,.csv"
+          [multiple]="true"
+          (filesSelected)="onInputFiles($event)">
+        </app-file-uploader>
+
+        @if (inputFiles.length > 0) {
+          <div class="file-list">
+            @for (file of inputFiles; track $index) {
+              <div class="file-item">
+                <span>{{ file.name }}</span>
+                <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="removeInputFile($index)">close</mat-icon>
+              </div>
+            }
+          </div>
+        }
 
         <mat-form-field appearance="outline" class="turnbuckle-form-field">
           <mat-label>Company Name</mat-label>
@@ -45,36 +55,28 @@
           </mat-form-field>
         </div>
 
-        <h3>Input Files</h3>
-        <app-file-uploader
-          label="Drop Excel/PDF files here"
-          accept=".xlsx,.xls,.xlsm,.pdf,.csv"
-          [multiple]="true"
-          (filesSelected)="onInputFiles($event)">
-        </app-file-uploader>
+        <h3>Optional Stages</h3>
+        <div class="stages-grid">
+          @for (stage of optionalStages; track stage.id) {
+            <mat-checkbox [(ngModel)]="stage.checked" color="primary">
+              {{ stage.label }}
+            </mat-checkbox>
+          }
+        </div>
 
-        @if (inputFiles.length > 0) {
-          <div class="file-list">
-            @for (file of inputFiles; track $index) {
-              <div class="file-item">
-                <span>{{ file.name }}</span>
-                <mat-icon fontSet="material-symbols-outlined" class="clickable icon-red" (click)="removeInputFile($index)">close</mat-icon>
-              </div>
-            }
-          </div>
+        @if (optionalStages[1].checked) {
+          <h3>Human Report (for comparison)</h3>
+          <app-file-uploader
+            label="Drop human report HTML file"
+            accept=".html,.htm"
+            (filesSelected)="onHumanReport($event)">
+          </app-file-uploader>
+          @if (humanReportFile) {
+            <p>{{ humanReportFile.name }}</p>
+          }
         }
 
-        <h3>Human Report (for comparison)</h3>
-        <app-file-uploader
-          label="Drop human report HTML file"
-          accept=".html,.htm"
-          (filesSelected)="onHumanReport($event)">
-        </app-file-uploader>
-        @if (humanReportFile) {
-          <p>{{ humanReportFile.name }}</p>
-        }
-
-        <button class="my-button action-color" [disabled]="running" (click)="run()">
+        <button class="my-button action-color" [disabled]="running || inputFiles.length === 0" (click)="run()">
           {{ running ? 'Running...' : 'Run Pipeline' }}
         </button>
       </div>

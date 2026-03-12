@@ -25,13 +25,9 @@ import { PromptSet } from '../../shared/models';
   styleUrl: './pipeline.component.scss',
 })
 export class PipelineComponent implements OnInit {
-  stages = [
-    { id: 'parse', label: 'Parse Documents', checked: true },
-    { id: 'business_desc', label: 'Business Description', checked: false },
-    { id: 'generate', label: 'Generate Report', checked: true },
+  optionalStages = [
     { id: 'audit', label: 'Audit Review', checked: false },
     { id: 'compare', label: 'Compare Reports', checked: false },
-    { id: 'convert', label: 'Convert Output', checked: false },
   ];
 
   companyName = '';
@@ -60,11 +56,16 @@ export class PipelineComponent implements OnInit {
   }
 
   run(): void {
-    const selectedStages = this.stages.filter(s => s.checked).map(s => s.id);
-    if (selectedStages.length === 0) return;
+    if (this.inputFiles.length === 0) return;
+
+    // Core stages always run; optional stages are user-selected
+    const stages = ['parse', 'business_desc', 'generate'];
+    for (const s of this.optionalStages) {
+      if (s.checked) stages.push(s.id);
+    }
 
     const formData = new FormData();
-    formData.append('stages', JSON.stringify(selectedStages));
+    formData.append('stages', JSON.stringify(stages));
     formData.append('company_name', this.companyName);
     formData.append('website_url', this.websiteUrl);
     formData.append('model', this.selectedModel);

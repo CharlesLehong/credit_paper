@@ -186,7 +186,7 @@ export interface StageEvent {
 
 // ── Pipeline ──
 export interface PipelineConfig {
-  stages: string[];
+  optionalStages?: string[];  // 'audit', 'compare'
   companyName?: string;
   websiteUrl?: string;
   model?: string;
