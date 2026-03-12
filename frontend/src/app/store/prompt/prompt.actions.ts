@@ -22,12 +22,14 @@ export const deletePromptSetSuccess = createAction('[Prompt] Delete Set Success'
 export const loadPrompts = createAction('[Prompt] Load Prompts', props<{ promptSetId: string }>());
 export const loadPromptsSuccess = createAction('[Prompt] Load Prompts Success', props<{ prompts: Prompt[] }>());
 
-export const selectPrompt = createAction('[Prompt] Select Prompt', props<{ promptName: string }>());
-export const loadPromptData = createAction('[Prompt] Load Prompt Data', props<{ promptSetId: string; promptName: string }>());
+export const selectPrompt = createAction('[Prompt] Select Prompt', props<{ promptId: string }>());
+export const loadPromptData = createAction('[Prompt] Load Prompt Data', props<{ promptId: string }>());
 export const loadPromptDataSuccess = createAction('[Prompt] Load Prompt Data Success', props<{ prompt: Prompt }>());
 
-export const deletePrompt = createAction('[Prompt] Delete Prompt', props<{ promptSetId: string; promptName: string }>());
-export const deletePromptSuccess = createAction('[Prompt] Delete Prompt Success', props<{ promptName: string }>());
+export const createPrompt = createAction('[Prompt] Create Prompt', props<{ promptSetId: string; promptName: string; sections: { title: string; description?: string | null; content: string; sortOrder: number }[]; promptTypeId?: number }>());
+
+export const deletePrompt = createAction('[Prompt] Delete Prompt', props<{ promptId: string }>());
+export const deletePromptSuccess = createAction('[Prompt] Delete Prompt Success', props<{ promptId: string }>());
 
 // ── Sections ──
 export const updateSection = createAction('[Prompt] Update Section', props<{ sectionId: string; content: string }>());
@@ -38,7 +40,7 @@ export const addSection = createAction('[Prompt] Add Section', props<{ title: st
 export const removeSection = createAction('[Prompt] Remove Section', props<{ sectionId: string }>());
 
 // ── Save ──
-export const savePrompt = createAction('[Prompt] Save', props<{ promptSetId: string; promptName: string; sections: { title: string; description?: string | null; content: string; sortOrder: number }[] }>());
+export const savePrompt = createAction('[Prompt] Save', props<{ promptId: string; sections: { title: string; description?: string | null; content: string; sortOrder: number }[]; promptTypeId?: number }>());
 export const savePromptSuccess = createAction('[Prompt] Save Success', props<{ prompt: Prompt }>());
 
 // ── General ──

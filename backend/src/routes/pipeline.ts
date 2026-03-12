@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { create_log_queue, push_log, destroy_log_queue, stream_sse } from '../services/logManager';
 import { parse_document } from '../core/parser';
 import { generate_report } from '../core/reportGenerator';
+import { load_example_files } from '../core/promptBuilder';
 import { audit_report } from '../core/auditor';
 import { compare_reports } from '../core/comparator';
 import { html_to_json } from '../core/converter';
@@ -132,7 +133,7 @@ router.post(
             let instructions;
             try {
               if (prompt_set) {
-                instructions = await prompt_service.get_prompt_data(prompt_set, 'report_instructions');
+                instructions = await prompt_service.get_prompts_by_type(prompt_set, 1); // 1 = Assessment
               }
             } catch { /* use default */ }
 
@@ -140,14 +141,26 @@ router.post(
               instructions = { sections: { default: 'Generate a financial condition assessment report.' } };
             }
 
+            // Load example files
+            const example_paths = await load_example_files();
+            if (example_paths.length > 0) {
+              push_log(task_id, 'log', `Loaded ${example_paths.length} example file(s)`);
+            }
+
             const gen_result = await generate_report({
               task_id,
-              financial_data_paths: [],
+              financial_data_paths: example_paths,
               instructions,
               business_description: business_desc,
+              has_examples: example_paths.length > 0,
               model: req.body.model,
             });
             report_html = gen_result.html;
+
+            // Cleanup example temp files
+            for (const p of example_paths) {
+              storage_service.cleanup_temp_file(p);
+            }
           }
 
           // Stage 4: Audit
@@ -156,7 +169,7 @@ router.post(
             try {
               const prompt_set = req.body.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
               if (prompt_set) {
-                audit_criteria = await prompt_service.get_prompt_data(prompt_set, 'audit_criteria');
+                audit_criteria = await prompt_service.get_prompts_by_type(prompt_set, 2); // 2 = Audit
               }
             } catch { /* use default */ }
 

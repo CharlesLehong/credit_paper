@@ -4,6 +4,7 @@ import { get_connection } from '../config/database';
 import { Assessment, AssessmentFile, AssessmentSection, AssessmentSectionVersion, SectionChat, SectionChatMessage } from '../entities/assessment';
 import { ReportSection, parse_report_html } from '../core/reportSections';
 import { generate_report } from '../core/reportGenerator';
+import { load_example_files } from '../core/promptBuilder';
 import { parse_document } from '../core/parser';
 import { prompt_service } from './promptService';
 import { storage_service } from './storageService';
@@ -192,12 +193,12 @@ export class AssessmentService {
         throw new Error('No processable files after parsing stage');
       }
 
-      // Get prompt data
+      // Load all Assessment-type prompts from the set
       let instructions;
       try {
         const prompt_set_id = config.prompt_set || (await prompt_service.get_default_prompt_set())?.id;
         if (prompt_set_id) {
-          instructions = await prompt_service.get_prompt_data(prompt_set_id, 'report_instructions');
+          instructions = await prompt_service.get_prompts_by_type(prompt_set_id, 1); // 1 = Assessment
         }
       } catch {
         logger.warn('Could not load prompt data, using empty instructions');
@@ -207,14 +208,29 @@ export class AssessmentService {
         instructions = { sections: { default: 'Generate a financial condition assessment report.' } };
       }
 
+      // Load example files
+      const example_paths = await load_example_files();
+      if (example_paths.length > 0) {
+        push_log(task_id, 'log', `Loaded ${example_paths.length} example file(s)`);
+      }
+
+      // Combine financial data paths + example paths
+      const all_file_paths = [...processed_paths, ...example_paths];
+
       // Generate report
       const gen_result = await generate_report({
         task_id,
-        financial_data_paths: processed_paths,
+        financial_data_paths: all_file_paths,
         instructions,
         business_description: '',
+        has_examples: example_paths.length > 0,
         model: state.model_choice,
       });
+
+      // Cleanup example temp files after generation
+      for (const p of example_paths) {
+        storage_service.cleanup_temp_file(p);
+      }
 
       const generation_time_ms = Date.now() - generation_start;
 

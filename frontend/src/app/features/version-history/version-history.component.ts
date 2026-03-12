@@ -44,8 +44,8 @@ export class VersionHistoryComponent implements OnInit {
   }
 
   onPromptChange(): void {
-    if (this.selectedSet && this.selectedPrompt) {
-      this.api.listPromptVersions(this.selectedSet, this.selectedPrompt).subscribe(v => this.versions = v);
+    if (this.selectedPrompt) {
+      this.api.listPromptVersions(this.selectedPrompt).subscribe(v => this.versions = v);
     }
   }
 

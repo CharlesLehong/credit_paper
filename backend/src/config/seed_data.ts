@@ -1,5 +1,6 @@
 import { Connection } from 'typeorm';
 import { AssessmentFileType, AssessmentStatus, ChatRole, LogEventType, SectionStatus, VersionType } from '../entities/assessment';
+import { PromptType } from '../entities/prompt';
 import logger from '../utils/logging';
 
 const ASSESSMENT_STATUSES = [
@@ -40,6 +41,11 @@ const LOG_EVENT_TYPES = [
   { id: 5, name: 'error' },
 ];
 
+const PROMPT_TYPES = [
+  { id: 1, name: 'Assessment' },
+  { id: 2, name: 'Audit' },
+];
+
 async function seed_table(
   connection: Connection,
   entity: any,
@@ -63,4 +69,5 @@ export async function seed_lookup_tables(connection: Connection): Promise<void> 
   await seed_table(connection, LogEventType, LOG_EVENT_TYPES, 'log_event_types');
   await seed_table(connection, SectionStatus, SECTION_STATUSES, 'section_statuses');
   await seed_table(connection, VersionType, VERSION_TYPES, 'version_types');
+  await seed_table(connection, PromptType, PROMPT_TYPES, 'prompt_types');
 }

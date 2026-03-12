@@ -14,7 +14,7 @@
       <mat-label>Prompt</mat-label>
       <mat-select [(value)]="selectedPrompt" (selectionChange)="onPromptChange()">
         @for (p of prompts; track p.id) {
-          <mat-option [value]="p.promptName">{{ p.promptName }}</mat-option>
+          <mat-option [value]="p.id">{{ p.promptName }}</mat-option>
         }
       </mat-select>
     </mat-form-field>

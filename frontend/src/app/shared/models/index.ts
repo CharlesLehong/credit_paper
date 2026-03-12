@@ -105,6 +105,7 @@ export interface Prompt {
   id: string;
   promptSetId: string;
   promptName: string;
+  promptTypeId: number;  // 1=Assessment, 2=Audit
   createdBy: string;
   updatedAt: string | null;
   sections: PromptSection[];

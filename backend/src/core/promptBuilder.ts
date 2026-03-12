@@ -1,3 +1,7 @@
+import { get_connection } from '../config/database';
+import { Example } from '../entities/example';
+import { storage_service } from '../services/storageService';
+import { settings } from '../config/settings';
 import logger from '../utils/logging';
 
 export interface PromptData {
@@ -23,28 +27,25 @@ export function assemble_prompt(prompt_data: PromptData): string {
 }
 
 /**
- * Build the full report generation prompt with few-shot examples.
+ * Build the full report generation prompt.
+ * When example files are uploaded alongside financial data, includes a reference note.
  */
 export function build_report_prompt(
   instructions: PromptData,
   financial_data: string,
   business_description: string,
-  few_shot_examples?: { input: string; output: string }[]
+  has_examples: boolean = false
 ): string {
   const parts: string[] = [];
 
   // System instructions
   parts.push(assemble_prompt(instructions));
 
-  // Few-shot examples
-  if (few_shot_examples && few_shot_examples.length > 0) {
-    parts.push('\n## Examples\n');
-    for (const example of few_shot_examples) {
-      parts.push('### Example Input:');
-      parts.push(example.input);
-      parts.push('### Example Output:');
-      parts.push(example.output);
-    }
+  // Reference examples note (files are uploaded separately to Gemini)
+  if (has_examples) {
+    parts.push('\n## Reference Examples\n');
+    parts.push('Example reports and their source financial data have been uploaded as reference files.');
+    parts.push('Use these as guidance for the expected report format and style.');
   }
 
   // Actual input
@@ -91,4 +92,38 @@ export function build_comparison_prompt(
   llm_report: string
 ): string {
   return `## Human Report\n\n${human_report}\n\n## LLM Report\n\n${llm_report}\n\n## Your Task\n\nCompare the two reports above. Identify differences in structure, content accuracy, tone, and completeness. Provide a detailed comparison report in HTML format.`;
+}
+
+/**
+ * Load all example files from DB, download from Azure Blob to temp files.
+ * Returns array of temp file paths (both .md and .pdf files).
+ */
+export async function load_example_files(): Promise<string[]> {
+  try {
+    const repo = get_connection().getRepository(Example);
+    const examples = await repo.find({ relations: ['files'] });
+
+    if (examples.length === 0) return [];
+
+    const temp_paths: string[] = [];
+
+    for (const example of examples) {
+      for (const file of example.files || []) {
+        try {
+          const temp_path = await storage_service.download_to_temp_file(
+            settings.containers.examples,
+            file.storage_path
+          );
+          temp_paths.push(temp_path);
+        } catch (err) {
+          logger.warn(`Failed to download example file ${file.filename}: ${(err as Error).message}`);
+        }
+      }
+    }
+
+    return temp_paths;
+  } catch (err) {
+    logger.warn(`Failed to load example files: ${(err as Error).message}`);
+    return [];
+  }
 }

@@ -53,19 +53,19 @@
     <div class="selectors-row">
       <div class="selector-group">
         <label class="selector-label">Select prompt</label>
-        <select class="selector-input" [ngModel]="selectedPromptName"
-                (ngModelChange)="$event && selectPrompt(activeSetId, $event)">
+        <select class="selector-input" [ngModel]="selectedPromptId"
+                (ngModelChange)="$event && selectPrompt($event)">
           <option value="" disabled>Select prompt</option>
           @for (prompt of (prompts$ | async) || []; track prompt.id) {
-            <option [value]="prompt.promptName">{{ prompt.promptName }}</option>
+            <option [value]="prompt.id">{{ prompt.promptName }} ({{ prompt.promptTypeId === 2 ? 'Audit' : 'Assessment' }})</option>
           }
         </select>
       </div>
       <button class="my-button tertiary-color" (click)="showNewPromptInput = !showNewPromptInput">
         <mat-icon fontSet="material-symbols-outlined">add</mat-icon> New prompt
       </button>
-      @if (selectedPromptName) {
-        <button class="my-button tertiary-color danger-text" (click)="deletePrompt(activeSetId, selectedPromptName)">
+      @if (selectedPromptId) {
+        <button class="my-button tertiary-color danger-text" (click)="deletePrompt(selectedPromptId)">
           <mat-icon fontSet="material-symbols-outlined">delete</mat-icon> Delete prompt
         </button>
       }
@@ -74,6 +74,10 @@
       <div class="inline-form">
         <input type="text" placeholder="Prompt name" [(ngModel)]="newPromptName"
                (keyup.enter)="createPrompt()" autofocus>
+        <select class="selector-input" [(ngModel)]="newPromptTypeId">
+          <option [ngValue]="1">Assessment</option>
+          <option [ngValue]="2">Audit</option>
+        </select>
         <button class="my-button action-color" (click)="createPrompt()" [disabled]="!newPromptName.trim()">Create</button>
         <button class="my-button secondary-color" (click)="showNewPromptInput = false">Cancel</button>
       </div>
@@ -81,7 +85,7 @@
   }
 
   <!-- Main editor area -->
-  @if (selectedPromptName) {
+  @if (selectedPromptId) {
     <hr class="divider">
     <div class="editor-layout">
       <!-- Left: Section list -->
@@ -136,7 +140,7 @@
               <mat-icon fontSet="material-symbols-outlined">delete</mat-icon> Remove section
             </button>
             <button class="my-button action-color"
-                    (click)="save(activeSetId, selectedPromptName, currentSections)">
+                    (click)="save(selectedPromptId, currentSections)">
               SAVE
             </button>
           </div>

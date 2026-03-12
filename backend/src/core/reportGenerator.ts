@@ -11,7 +11,7 @@ export interface GenerateReportOptions {
   synthesis_prompt?: PromptData;
   diagnostics_prompt?: PromptData;
   business_description?: string;
-  few_shot_examples?: { input: string; output: string }[];
+  has_examples?: boolean;
   model?: string;
 }
 
@@ -30,7 +30,7 @@ export async function generate_report(options: GenerateReportOptions): Promise<G
     financial_data_paths,
     instructions,
     business_description,
-    few_shot_examples,
+    has_examples,
     model,
   } = options;
 
@@ -62,7 +62,7 @@ export async function generate_report(options: GenerateReportOptions): Promise<G
       instructions,
       financial_data_text,
       business_description || '',
-      few_shot_examples
+      has_examples || false
     );
 
     push_log(task_id, 'log', `Prompt assembled: ${prompt.length} characters`);

@@ -88,9 +88,21 @@ export class PromptEffects {
   loadPromptData$ = createEffect(() =>
     this.actions$.pipe(
       ofType(actions.loadPromptData),
-      switchMap(({ promptSetId, promptName }) =>
-        this.api.getPrompt(promptSetId, promptName).pipe(
+      switchMap(({ promptId }) =>
+        this.api.getPrompt(promptId).pipe(
           map(prompt => actions.loadPromptDataSuccess({ prompt })),
+          catchError(err => of(actions.setError({ error: err.message })))
+        )
+      )
+    )
+  );
+
+  createPrompt$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(actions.createPrompt),
+      switchMap(({ promptSetId, promptName, sections, promptTypeId }) =>
+        this.api.createPrompt(promptSetId, promptName, sections, promptTypeId).pipe(
+          map(prompt => actions.savePromptSuccess({ prompt })),
           catchError(err => of(actions.setError({ error: err.message })))
         )
       )
@@ -100,9 +112,9 @@ export class PromptEffects {
   deletePrompt$ = createEffect(() =>
     this.actions$.pipe(
       ofType(actions.deletePrompt),
-      switchMap(({ promptSetId, promptName }) =>
-        this.api.deletePrompt(promptSetId, promptName).pipe(
-          map(() => actions.deletePromptSuccess({ promptName })),
+      switchMap(({ promptId }) =>
+        this.api.deletePrompt(promptId).pipe(
+          map(() => actions.deletePromptSuccess({ promptId })),
           catchError(err => of(actions.setError({ error: err.message })))
         )
       )
@@ -112,8 +124,8 @@ export class PromptEffects {
   savePrompt$ = createEffect(() =>
     this.actions$.pipe(
       ofType(actions.savePrompt),
-      switchMap(({ promptSetId, promptName, sections }) =>
-        this.api.savePrompt(promptSetId, promptName, sections).pipe(
+      switchMap(({ promptId, sections, promptTypeId }) =>
+        this.api.updatePrompt(promptId, sections, promptTypeId).pipe(
           map(prompt => actions.savePromptSuccess({ prompt })),
           catchError(err => of(actions.setError({ error: err.message })))
         )

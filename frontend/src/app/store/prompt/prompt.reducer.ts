@@ -42,8 +42,8 @@ export const promptReducer = createReducer(
     ...state, prompts, loading: false,
   })),
 
-  on(actions.selectPrompt, (state, { promptName }) => ({
-    ...state, selectedPrompt: promptName, promptData: null, editedSections: [], selectedSectionId: null,
+  on(actions.selectPrompt, (state, { promptId }) => ({
+    ...state, selectedPrompt: promptId, promptData: null, editedSections: [], selectedSectionId: null,
   })),
 
   on(actions.loadPromptDataSuccess, (state, { prompt }) => {
@@ -57,12 +57,12 @@ export const promptReducer = createReducer(
     };
   }),
 
-  on(actions.deletePromptSuccess, (state, { promptName }) => ({
+  on(actions.deletePromptSuccess, (state, { promptId }) => ({
     ...state,
-    prompts: state.prompts.filter(p => p.promptName !== promptName),
-    selectedPrompt: state.selectedPrompt === promptName ? null : state.selectedPrompt,
-    promptData: state.selectedPrompt === promptName ? null : state.promptData,
-    editedSections: state.selectedPrompt === promptName ? [] : state.editedSections,
+    prompts: state.prompts.filter(p => p.id !== promptId),
+    selectedPrompt: state.selectedPrompt === promptId ? null : state.selectedPrompt,
+    promptData: state.selectedPrompt === promptId ? null : state.promptData,
+    editedSections: state.selectedPrompt === promptId ? [] : state.editedSections,
   })),
 
   // ── Sections ──

@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, CreateDateColumn } from "typeorm";
 import { PromptSet } from "./PromptSet";
 import { PromptSection } from "./PromptSection";
+import { PromptType } from "./PromptType";
 
 @Entity("prompts")
 export class Prompt {
@@ -16,6 +17,13 @@ export class Prompt {
 
     @Column("varchar", { length: 255 })
     prompt_name!: string;
+
+    @Column("int", { nullable: true, default: 1 })
+    prompt_type_id!: number | null;
+
+    @ManyToOne(() => PromptType, { nullable: true })
+    @JoinColumn({ name: "prompt_type_id" })
+    prompt_type!: PromptType | null;
 
     @Column("varchar", { length: 255, default: "lehongcharles@gmail.com" })
     created_by!: string;

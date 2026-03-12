@@ -25,7 +25,7 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
   error$: Observable<string | null>;
 
   activeSetId = '';
-  selectedPromptName = '';
+  selectedPromptId = '';
   selectedSectionId = '';
   currentSections: PromptSection[] = [];
 
@@ -35,6 +35,7 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
   cloneName = '';
   showNewPromptInput = false;
   newPromptName = '';
+  newPromptTypeId = 1;
   showAddSection = false;
   newSectionTitle = '';
 
@@ -50,7 +51,7 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
     this.store.dispatch(promptActions.loadPromptSets());
     this.subs.push(
       this.store.select(promptSelectors.selectActiveSet).subscribe(v => this.activeSetId = v || ''),
-      this.store.select(promptSelectors.selectSelectedPromptName).subscribe(v => this.selectedPromptName = v || ''),
+      this.store.select(promptSelectors.selectSelectedPromptId).subscribe(v => this.selectedPromptId = v || ''),
       this.store.select(promptSelectors.selectSelectedSectionId).subscribe(v => this.selectedSectionId = v || ''),
       this.store.select(promptSelectors.selectEditedSections).subscribe(v => this.currentSections = v),
     );
@@ -85,22 +86,24 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
 
   createPrompt(): void {
     if (!this.newPromptName.trim() || !this.activeSetId) return;
-    this.store.dispatch(promptActions.savePrompt({
+    this.store.dispatch(promptActions.createPrompt({
       promptSetId: this.activeSetId,
       promptName: this.newPromptName.trim(),
       sections: [],
+      promptTypeId: this.newPromptTypeId,
     }));
     this.newPromptName = '';
+    this.newPromptTypeId = 1;
     this.showNewPromptInput = false;
   }
 
-  selectPrompt(promptSetId: string, promptName: string): void {
-    this.store.dispatch(promptActions.selectPrompt({ promptName }));
-    this.store.dispatch(promptActions.loadPromptData({ promptSetId, promptName }));
+  selectPrompt(promptId: string): void {
+    this.store.dispatch(promptActions.selectPrompt({ promptId }));
+    this.store.dispatch(promptActions.loadPromptData({ promptId }));
   }
 
-  deletePrompt(promptSetId: string, promptName: string): void {
-    this.store.dispatch(promptActions.deletePrompt({ promptSetId, promptName }));
+  deletePrompt(promptId: string): void {
+    this.store.dispatch(promptActions.deletePrompt({ promptId }));
   }
 
   // ── Section Actions ──
@@ -132,10 +135,9 @@ export class PromptEditorComponent implements OnInit, OnDestroy {
     this.store.dispatch(promptActions.updateSectionDescription({ sectionId, description }));
   }
 
-  save(promptSetId: string, promptName: string, sections: PromptSection[]): void {
+  save(promptId: string, sections: PromptSection[]): void {
     this.store.dispatch(promptActions.savePrompt({
-      promptSetId,
-      promptName,
+      promptId,
       sections: sections.map(s => ({
         title: s.title,
         description: s.description,

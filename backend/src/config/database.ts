@@ -2,7 +2,7 @@ import { createConnection, Connection } from "typeorm";
 import { settings } from "./settings";
 import { seed_lookup_tables } from "./seed_data";
 import { Assessment, AssessmentFile, AssessmentFileType, AssessmentLog, AssessmentStatus, ChatRole, LogEventType, SectionChat, SectionChatMessage, SectionStatus, VersionType, AssessmentSection, AssessmentSectionVersion } from "../entities/assessment";
-import { PromptSet, Prompt, PromptSection, PromptVersion, PromptVersionSection } from "../entities/prompt";
+import { PromptSet, Prompt, PromptType, PromptSection, PromptVersion, PromptVersionSection } from "../entities/prompt";
 import { Example, ExampleFile } from "../entities/example";
 
 let connection: Connection | null = null;
@@ -35,6 +35,7 @@ export async function init_database(): Promise<Connection> {
             AssessmentSectionVersion,
             PromptSet,
             Prompt,
+            PromptType,
             PromptSection,
             PromptVersion,
             PromptVersionSection,
